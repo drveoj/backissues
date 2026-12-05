@@ -28,9 +28,22 @@ flight path. Back Issues owns the others.
 
 ## Phases
 
-1. **Probes.** In the game, on Forever (Era later, if ever): `/bi probe`, and
-   `/bi probe events on` through a battleground queue, a death and a group.
-   Settles text fidelity, rotation, and which wait events are real.
+1. **Probes.** In the game, on Forever (Era later, if ever). Done for text
+   fidelity and rotation (see Known gaps). Wait events are settled from
+   evidence, not a fresh event run:
+   - All 16 events the probe watches register on Forever (its
+     `unknownEvents` list came back empty), and `GROUP_ROSTER_UPDATE` fired
+     in the log. A death raised Brainda's notice.
+   - Tintean (`E:\src\joev\tintean\addon`, Forever-only) registers
+     `PLAYER_DEAD`, `PLAYER_ALIVE`, `PLAYER_UNGHOST`, `RESURRECT_REQUEST`,
+     `GROUP_ROSTER_UPDATE`, `ENCOUNTER_*` and `PVP_MATCH_COMPLETE`, and has
+     recorded real party moments on Forever. Its notes: `PLAYER_ALIVE` also
+     fires on becoming a ghost, and `ALIVE`/`UNGHOST` come in either order on
+     a corpse run (`Moments/Events.lua`). Brainda's detector re-reads
+     `UnitIsDeadOrGhost`, so it is not fooled by either.
+   - Skald (Interface 16001) uses `UPDATE_BATTLEFIELD_STATUS` for the queue.
+     The battleground queue is the one path not yet seen firing; it will
+     show the first time someone queues, no special run needed.
 2. **Walking skeleton.** One hand-written page through the whole path. Done:
    built by the press and seen in the game on Forever.
 3. **Addon MVP.** Rack to the mockups (covers at angles, donor notes, shelf
