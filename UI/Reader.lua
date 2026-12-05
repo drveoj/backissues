@@ -28,6 +28,10 @@ local TOP_H  = 28     -- the strip over the page
 local BAR_H  = 34     -- the strip under it
 local MARGIN = 48     -- the least the window leaves of the screen
 local FIT_LIMIT = 0.08 -- the most a pre-broken line is shrunk to fit its width
+-- How far over its measured width a line may run before it is shrunk. Sizes
+-- snap to whole pixels, so a 1% shrink can cost a whole pixel size (5% at
+-- 15 px); the press's slack already leaves this much room.
+local FIT_SLACK = 0.02
 
 local function host()
 	return B.host or UIParent
@@ -302,7 +306,7 @@ function Reader:PaintLines(lines)
 		-- to fit, by no more than FIT_LIMIT.
 		if not l.wrap and l.w and l.w > 0 then
 			local drawn, room = fs:GetStringWidth() or 0, l.w * k
-			if drawn > room then
+			if drawn > room * (1 + FIT_SLACK) then
 				local fitted = math.max(size * room / drawn, size * (1 - FIT_LIMIT))
 				fs:SetFont(fonts[l.font or ""] or Skin.FONT, fitted, "")
 				if not fs:GetFont() then fs:SetFont(Skin.FONT, fitted, "") end
