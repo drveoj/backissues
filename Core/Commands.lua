@@ -1,0 +1,61 @@
+--[[--------------------------------------------------------------------------
+	Back Issues :: slash commands
+
+	    /bi               open or close the rack
+	    /bi seat          pretend a wait has started
+	    /bi called        pretend you have been called
+	    /bi scale 0.8     how much of a page to draw (0.4 to 1.0)
+	    /bi prompt        switch the "please take a seat" offer on or off
+	    /bi packs         what registered, and what was refused and why
+	    /bi probe ...     development probes; see Probe/Probe.lua
+----------------------------------------------------------------------------]]
+
+local ADDON, B = ...
+
+SLASH_BACKISSUES1 = "/backissues"
+SLASH_BACKISSUES2 = "/bi"
+
+SlashCmdList.BACKISSUES = function(msg)
+	local cmd, rest = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
+	cmd = (cmd or ""):lower()
+
+	if cmd == "" then
+		B.Rack:Toggle()
+
+	elseif cmd == "seat" then
+		B.Receptionist:Pretend(true)
+
+	elseif cmd == "called" then
+		B.Receptionist:Pretend(false)
+
+	elseif cmd == "scale" then
+		local n = tonumber(rest)
+		if not n or n < 0.4 or n > 1 then
+			B:Print("scale is", B.db.readerScale, "- give a number from 0.4 to 1.0")
+			return
+		end
+		B.db.readerScale = n
+		B.Reader:Size()
+		if B.Reader:IsOpen() then B.Reader:Paint() end
+
+	elseif cmd == "prompt" then
+		B.db.prompt = not B.db.prompt
+		B:Print("the offer of a seat is now", B.db.prompt and "on" or "off")
+
+	elseif cmd == "packs" then
+		local R = B.Registry
+		for _, packId in ipairs(R.order) do
+			B:Print(packId, "-", #R.packs[packId].items, "issue(s)")
+		end
+		if #R.order == 0 then B:Print("no packs registered") end
+		for _, f in ipairs(R.failed) do
+			B:Print("refused", f.packId, "-", f.reason)
+		end
+
+	elseif cmd == "probe" then
+		if B.Probe then B.Probe:Run(rest) else B:Print("the probe is not loaded") end
+
+	else
+		B:Print("/bi, /bi seat, /bi called, /bi scale <n>, /bi prompt, /bi packs, /bi probe")
+	end
+end

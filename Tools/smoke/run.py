@@ -1,0 +1,81 @@
+"""Load Back Issues outside the game against a permissive mock and drive it.
+
+    pip install lupa
+    python Tools/smoke/run.py
+
+Catches what reading cannot: nil field access, files loading in the wrong
+order, a handler that errors. It proves nothing about how anything LOOKS, and
+the mock's text widths are invented, so the probe numbers it prints mean nothing.
+"""
+import os, sys
+try:
+    from lupa import luajit21 as lua_mod; flavour='LuaJIT 2.1'
+except Exception:
+    try:
+        from lupa import lua51 as lua_mod; flavour='Lua 5.1'
+    except Exception:
+        import lupa as lua_mod; flavour='default'
+HERE = os.path.dirname(os.path.abspath(__file__))
+addon = os.path.dirname(os.path.dirname(HERE))
+L = lua_mod.LuaRuntime(unpack_returned_tuples=True)
+print('runtime', flavour)
+L.execute(open(os.path.join(HERE, 'mock.lua')).read())
+L.execute('ADDON_TABLE = {}')
+load = L.eval('function(src, name) local f, e = loadstring(src, name); if not f then error(e) end; return f("BackIssues", ADDON_TABLE) end')
+for line in open(addon + '/BackIssues.toc'):
+    line = line.strip()
+    if not line or line.startswith('#'): continue
+    load(open(addon + '/' + line.replace('\\', '/'), encoding='utf-8').read(), '@' + line)
+    print('loaded', line)
+L.execute(r'''
+local B = ADDON_TABLE
+FIRE("ADDON_LOADED", "BackIssues"); FIRE("PLAYER_LOGIN")
+local items = BackIssues.Items()
+print("items", #items, items[1] and items[1].key)
+assert(#items == 1)
+print("TOKENS", B.Tokens:Fill("{name}, {level}, {a class} from {realm}; {home}; {A race}; {CLASS}; {Class}; {guild|nobody}; {unknown}; {a b c}"))
+GUILD = nil
+print("NOGUILD", B.Tokens:Fill("The girls from {guild|the sewing circle} / [{guild}]"))
+GUILD = "Cold Tea Society"
+SlashCmdList.BACKISSUES("")            -- rack
+assert(B.Rack:IsOpen())
+assert(B.Reader:Open(items[1])); assert(B.Reader:IsOpen() and not B.Rack:IsOpen())
+local shown = 0 for _, fs in ipairs(B.Reader.pool) do if fs:IsShown() then shown = shown + 1 end end
+print("live lines painted", shown, "| first:", B.Reader.pool[1]:GetText(), "| wrap:", B.Reader.pool[6]:GetText())
+B.Reader:SetZoomed(true); B.Reader:Turn(1); B.Reader:Turn(-1)
+print("progress", BackIssuesDB.progress[items[1].key].page, BackIssuesDB.progress[items[1].key].done)
+SlashCmdList.BACKISSUES("scale 0.8"); SlashCmdList.BACKISSUES("packs"); SlashCmdList.BACKISSUES("probe")
+SlashCmdList.BACKISSUES("probe events on"); FIRE("PLAYER_DEAD"); SlashCmdList.BACKISSUES("probe events off")
+-- probe: overlay and nudge on an open page, and the event log surviving a login
+B.Reader:Open(items[1])
+local y0 = select(5, B.Reader.pool[4]:GetPoint())
+SlashCmdList.BACKISSUES("probe overlay"); SlashCmdList.BACKISSUES("probe nudge head 0.25")
+local y1 = select(5, B.Reader.pool[4]:GetPoint())
+print("nudge moved head line by", y0 and y1 and (y1 - y0))
+SlashCmdList.BACKISSUES("probe nudge"); SlashCmdList.BACKISSUES("probe nudge head")
+SlashCmdList.BACKISSUES("probe overlay")
+SlashCmdList.BACKISSUES("probe events on"); FIRE("PLAYER_LOGIN"); assert(BackIssuesDB.probe.eventsOn)
+SlashCmdList.BACKISSUES("probe events off"); assert(not BackIssuesDB.probe.eventsOn)
+SlashCmdList.BACKISSUES("probe clear")
+-- receptionist: a real queue, with the magazine open
+B.Reader:Close()
+BG[1] = "queued"; FIRE("UPDATE_BATTLEFIELD_STATUS")
+print("toast after queue:", BackIssuesToast and BackIssuesToast:IsShown(), B.Receptionist:Describe())
+B.Reader:Open(items[1])
+BG[1] = "confirm"; FIRE("UPDATE_BATTLEFIELD_STATUS")
+print("after pop: reader open", B.Reader:IsOpen(), "| toast", BackIssuesToast.head:GetText(), "|", BackIssuesToast.body:GetText())
+BG[1] = nil; FIRE("UPDATE_BATTLEFIELD_STATUS")
+B.Reader:Open(items[1]); FIRE("PLAYER_REGEN_DISABLED"); print("after combat: reader open", B.Reader:IsOpen())
+SlashCmdList.BACKISSUES("seat"); SlashCmdList.BACKISSUES("called")
+-- legacy: a Lattice-style pack registering after us
+AetherUI_IFEC = { Register = function(m) LATTICE_SAW = m.packId end }
+FIRE("ADDON_LOADED", "Lattice")
+AetherUI_IFEC.Register({ packId = "Lattice_IFEC_Vanilla", apiVersion = 1, items = {
+  { id = "song", type = "music", title = "Song", segments = {} },
+  { id = "ogler_037", type = "gossip", title = "The Orgrimmar Ogler", pages = { "a\\page-01", "a\\page-02" } } } })
+print("legacy:", LATTICE_SAW, #BackIssues.Items(), BackIssues.Items()[2] and BackIssues.Items()[2].key)
+assert(B.Reader:Open("legacy:Lattice_IFEC_Vanilla:ogler_037"))
+-- a bad pack is refused, not fatal
+print("bad pack:", BackIssues.Register({ packId = "x", apiVersion = 9, items = {} }))
+print("ERRORS", ERRORS or 0)
+''')

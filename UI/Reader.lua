@@ -1,0 +1,400 @@
+--[[--------------------------------------------------------------------------
+	Back Issues :: reader
+
+	The magazine, opened. Lifted from Lattice's IFEC reader and cut loose from
+	Glass, Widgets and Palette.
+
+	A PAGE IS A TEXTURE, OR A TEXTURE WITH WORDS ON IT. Contract 1 pages are a
+	bare 1024 texture path and are drawn exactly as IFEC drew them. Contract 2
+	pages are { bg = texture, lines = { ... } }: the art is baked, the words
+	are FontStrings placed at coordinates the press worked out in a browser.
+	This file makes no layout decisions. It scales page pixels to screen and
+	puts each line where it was told to.
+
+	BUILT AROUND THE PAGE, not the screen: the size is a fraction of the
+	art's own 1024 and the screen only says no.
+----------------------------------------------------------------------------]]
+
+local ADDON, B = ...
+
+local Skin, Tokens = B.Skin, B.Tokens
+
+local Reader = { pool = {}, shrunk = {} }
+B.Reader = Reader
+
+local PAGE   = 1024   -- every page is authored square at this
+local PAD    = 10
+local TOP_H  = 28     -- the strip over the page
+local BAR_H  = 34     -- the strip under it
+local MARGIN = 48     -- the least the window leaves of the screen
+local FIT_LIMIT = 0.08 -- the most a pre-broken line is shrunk to fit its width
+
+local function host()
+	return B.host or UIParent
+end
+
+function Reader:Build()
+	if self.frame then return self.frame end
+
+	local f = Skin.Panel(host(), "BackIssuesReader")
+	f:SetFrameStrata("FULLSCREEN_DIALOG")
+	f:SetClampedToScreen(true)
+	f:EnableMouse(true)
+	f:SetMovable(true)
+	f:RegisterForDrag("LeftButton")
+	f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+	f:SetScript("OnDragStop", function(self)
+		self:StopMovingOrSizing()
+		Reader._placed = true
+	end)
+	f:Hide()
+
+	f.title = Skin.Text(f, 12, Skin.c.text)
+	f.title:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + 2, -PAD)
+	f.title:SetText("BACK ISSUES")
+
+	f.sub = Skin.Text(f, 11, Skin.c.dim)
+	f.sub:SetPoint("LEFT", f.title, "RIGHT", 10, 0)
+	f.sub:SetText("Dr. Veoj will see you shortly")
+
+	f.close = Skin.Button(f, "x", 22, 20)
+	f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD, -PAD + 4)
+	f.close:SetScript("OnClick", function() Reader:Close() end)
+
+	-- THE VIEWPORT. A ScrollFrame, because actual-size is bigger than the
+	-- window and the page has to be clipped to it.
+	local view = CreateFrame("ScrollFrame", nil, f)
+	view:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -(PAD + TOP_H))
+	view:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -PAD, PAD + BAR_H)
+	f.view = view
+
+	local sheet = CreateFrame("Frame", nil, view)
+	view:SetScrollChild(sheet)
+	f.sheet = sheet
+
+	-- Paper under the page, so a page with no background texture is still a
+	-- page and not a hole in the window.
+	sheet.paper = Skin.Fill(sheet, Skin.c.paper, "BACKGROUND")
+	sheet.page = sheet:CreateTexture(nil, "ARTWORK")
+	sheet.page:SetAllPoints(sheet)
+
+	view:EnableMouse(true)
+	view:EnableMouseWheel(true)
+	view:SetScript("OnMouseWheel", function(_, delta)
+		Reader:Turn(delta > 0 and -1 or 1)
+	end)
+	view:SetScript("OnMouseDown", function(self)
+		if not Reader.zoomed then return end
+		local x, y = GetCursorPosition()
+		self._drag = { x = x, y = y,
+			h = self:GetHorizontalScroll() or 0, v = self:GetVerticalScroll() or 0 }
+	end)
+	view:SetScript("OnMouseUp", function(self) self._drag = nil end)
+	view:SetScript("OnUpdate", function(self)
+		local d = self._drag
+		if not d then return end
+		local x, y = GetCursorPosition()
+		local s = self:GetEffectiveScale()
+		if s <= 0 then s = 1 end
+		Reader:ScrollTo(d.h - (x - d.x) / s, d.v + (y - d.y) / s)
+	end)
+
+	-- The strip under the page.
+	f.prev = Skin.Button(f, "<", 34, 22)
+	f.prev:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", PAD, PAD)
+	f.prev:SetScript("OnClick", function() Reader:Turn(-1) end)
+
+	f.pager = Skin.Text(f, 12, Skin.c.text, "CENTER")
+	f.pager:SetPoint("LEFT", f.prev, "RIGHT", 6, 0)
+	f.pager:SetWidth(84)
+
+	f.next = Skin.Button(f, ">", 34, 22)
+	f.next:SetPoint("LEFT", f.pager, "RIGHT", 6, 0)
+	f.next:SetScript("OnClick", function() Reader:Turn(1) end)
+
+	f.rack = Skin.Button(f, "Back to the rack", 120, 22)
+	f.rack:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -PAD, PAD)
+	f.rack:SetScript("OnClick", function()
+		Reader:Close()
+		if B.Rack then B.Rack:Open() end
+	end)
+
+	f.zoom = Skin.Button(f, "1:1", 40, 22)
+	f.zoom:SetPoint("RIGHT", f.rack, "LEFT", -6, 0)
+	f.zoom:SetScript("OnClick", function() Reader:SetZoomed(not Reader.zoomed) end)
+
+	f.wait = Skin.Text(f, 11, Skin.c.dim, "RIGHT")
+	f.wait:SetPoint("RIGHT", f.zoom, "LEFT", -10, 0)
+
+	-- ESCAPE closes, and only ESCAPE is swallowed: everything else goes on to
+	-- the game, so you can still walk about with a magazine open.
+	f:EnableKeyboard(true)
+	if f.SetPropagateKeyboardInput then f:SetPropagateKeyboardInput(true) end
+	f:SetScript("OnKeyDown", function(self, key)
+		if key ~= "ESCAPE" then return end
+		if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(false) end
+		Reader:Close()
+	end)
+	f:SetScript("OnShow", function(self)
+		if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(true) end
+	end)
+
+	self.frame = f
+	self:Size()
+	return f
+end
+
+--- Fit the window to the page at the configured fraction, clamped by the screen.
+function Reader:Size()
+	local f = self.frame
+	if not f then return end
+
+	local mine = f:GetEffectiveScale()
+	if not mine or mine <= 0 then mine = 1 end
+	local theirs = UIParent:GetEffectiveScale()
+	if not theirs or theirs <= 0 then theirs = 1 end
+
+	local screenW = (UIParent:GetWidth()  or 1365) * theirs
+	local screenH = (UIParent:GetHeight() or 768)  * theirs
+
+	local chromeW = PAD * 2
+	local chromeH = PAD * 2 + TOP_H + BAR_H
+
+	local draw = (B.db and tonumber(B.db.readerScale)) or 0.7
+	if draw <= 0 then draw = 0.7 end
+
+	local side = PAGE * draw
+	local room = math.min((screenH - MARGIN) / mine - chromeH,
+	                      (screenW - MARGIN) / mine - chromeW)
+	if side > room then side = room end
+	if side < 200 then side = 200 end
+
+	f:SetSize(side + chromeW, side + chromeH)
+	if not self._placed then
+		f:ClearAllPoints()
+		f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+	end
+	self:Fit()
+end
+
+--- Lay the sheet out inside the viewport: fitted, or actual size.
+function Reader:Fit()
+	local f = self.frame
+	if not f then return end
+
+	local w = math.max(f.view:GetWidth() or 1, 1)
+	local h = math.max(f.view:GetHeight() or 1, 1)
+
+	local mine = f:GetEffectiveScale()
+	if not mine or mine <= 0 then mine = 1 end
+	-- ACTUAL SIZE MEANS IT: one page pixel to one screen pixel, whatever the
+	-- UI scale is doing.
+	local side = self.zoomed and (PAGE / mine) or math.min(w, h)
+
+	f.sheet:SetSize(side, side)
+	f.view:SetHorizontalScroll(0)
+	f.view:SetVerticalScroll(0)
+	f.sheet:ClearAllPoints()
+	if self.zoomed then
+		f.sheet:SetPoint("TOPLEFT", f.view, "TOPLEFT", 0, 0)
+		self:ScrollTo((side - w) / 2, 0)
+	else
+		f.sheet:SetPoint("CENTER", f.view, "CENTER", 0, 0)
+	end
+end
+
+function Reader:ScrollTo(h, v)
+	local f = self.frame
+	if not f then return end
+	local maxH = math.max(0, (f.sheet:GetWidth() or 0) - (f.view:GetWidth() or 0))
+	local maxV = math.max(0, (f.sheet:GetHeight() or 0) - (f.view:GetHeight() or 0))
+	f.view:SetHorizontalScroll(math.max(0, math.min(h or 0, maxH)))
+	f.view:SetVerticalScroll(math.max(0, math.min(v or 0, maxV)))
+end
+
+function Reader:SetZoomed(on)
+	self.zoomed = on and true or nil
+	self:Fit()
+	self:Paint()
+end
+
+function Reader:Pages()
+	return (self.item and self.item.pages) or {}
+end
+
+function Reader:Turn(by)
+	local pages = self:Pages()
+	if #pages == 0 then return false end
+
+	-- NOT A LOOP. Past the back cover is nowhere.
+	local want = (self.page or 1) + (by or 0)
+	if want < 1 then want = 1 end
+	if want > #pages then want = #pages end
+	if want == self.page then return false end
+
+	self.page = want
+	self:Remember()
+	self:Paint()
+	return true
+end
+
+function Reader:Remember()
+	if not self.item or not B.db then return end
+	local n = self.page or 1
+	B.db.progress[self.item.key] = { page = n, done = n >= #self:Pages() }
+end
+
+--- The live text of one page: one FontString per line, reused across pages.
+function Reader:PaintLines(lines)
+	local sheet = self.frame.sheet
+	local pool = self.pool
+	local k = (sheet:GetWidth() or PAGE) / PAGE
+	local fonts = (self.item and self.item.fonts) or {}
+	-- Per-font vertical correction, as a fraction of the font size, set by
+	-- `/bi probe nudge` while phase 1 finds out what each font needs.
+	local nudge = (B.db and B.db.probe and B.db.probe.nudge) or {}
+	local used = 0
+
+	for i, l in ipairs(lines or {}) do
+		used = i
+		local fs = pool[i]
+		if not fs then
+			fs = sheet:CreateFontString(nil, "OVERLAY")
+			fs:SetJustifyV("TOP")
+			pool[i] = fs
+		end
+
+		local size = math.max(1, l.size * k)
+		fs:SetFont(fonts[l.font or ""] or Skin.FONT, size, "")
+		-- A font file the client could not load leaves the string fontless,
+		-- and SetText on a fontless string is an error.
+		if not fs:GetFont() then fs:SetFont(Skin.FONT, size, "") end
+
+		fs:ClearAllPoints()
+		local dy = (tonumber(nudge[l.font or ""]) or 0) * l.size
+		fs:SetPoint("TOPLEFT", sheet, "TOPLEFT", l.x * k, -(l.y + dy) * k)
+
+		if l.wrap then
+			-- A box the client wraps itself: used where the text is not known
+			-- until it is drawn (anything with a token in it).
+			fs:SetWidth((l.w or PAGE) * k)
+			if fs.SetWordWrap then fs:SetWordWrap(true) end
+			if fs.SetSpacing then
+				fs:SetSpacing(math.max(0, ((l.leading or l.size) - l.size) * k))
+			end
+			fs:SetJustifyH(l.align or "LEFT")
+		else
+			-- A line the press already broke. Its x is its left edge, whatever
+			-- the alignment was in the browser.
+			fs:SetWidth(0)
+			if fs.SetWordWrap then fs:SetWordWrap(false) end
+			fs:SetJustifyH("LEFT")
+		end
+
+		local c = l.color
+		fs:SetTextColor(c and c[1] or 0, c and c[2] or 0, c and c[3] or 0, 1)
+		fs:SetText(Tokens:Fill(l.text))
+		self.shrunk[i] = nil
+
+		-- THE CLIENT RUNS WIDE: it rounds every character up to a whole screen
+		-- pixel. The press leaves room for that; a pre-broken line that still
+		-- comes out wider than the browser measured it is set a little smaller
+		-- to fit, by no more than FIT_LIMIT.
+		if not l.wrap and l.w and l.w > 0 then
+			local drawn, room = fs:GetStringWidth() or 0, l.w * k
+			if drawn > room then
+				local fitted = math.max(size * room / drawn, size * (1 - FIT_LIMIT))
+				fs:SetFont(fonts[l.font or ""] or Skin.FONT, fitted, "")
+				if not fs:GetFont() then fs:SetFont(Skin.FONT, fitted, "") end
+				fs:SetText(Tokens:Fill(l.text))
+				self.shrunk[i] = 1 - fitted / size   -- for the probe
+			end
+		end
+		fs:Show()
+	end
+
+	for i = used + 1, #pool do pool[i]:Hide() end
+	B:Fire("PAINTED", sheet, lines or {}, k)
+end
+
+function Reader:Paint()
+	local f, item = self.frame, self.item
+	if not f or not item then return end
+
+	local pages = self:Pages()
+	local n = math.max(1, math.min(self.page or 1, #pages))
+	local page = pages[n]
+
+	local bg, lines
+	if type(page) == "string" then
+		bg = page
+	else
+		bg, lines = page.bg, page.lines
+	end
+
+	if bg then
+		f.sheet.page:SetTexture(bg)
+		f.sheet.page:Show()
+	else
+		f.sheet.page:Hide()
+	end
+	self:PaintLines(lines)
+
+	f.pager:SetText("Page " .. n .. " of " .. #pages)
+	f.prev:SetAlpha(n > 1 and 1 or 0.3)
+	f.next:SetAlpha(n < #pages and 1 or 0.3)
+	f.zoom.label:SetTextColor(
+		self.zoomed and Skin.c.led[1] or Skin.c.text[1],
+		self.zoomed and Skin.c.led[2] or Skin.c.text[2],
+		self.zoomed and Skin.c.led[3] or Skin.c.text[3], 1)
+
+	local wait = B.Receptionist and B.Receptionist:Describe()
+	f.wait:SetText(wait or "")
+end
+
+function Reader:IsOpen()
+	return self.frame ~= nil and self.frame:IsShown()
+end
+
+--- Open an issue where it was left. A finished one starts again: reopened at
+--  its last page it would be a magazine you cannot re-read.
+function Reader:Open(item)
+	if type(item) == "string" then item = B.Registry:Get(item) end
+	if not item or not item.pages or #item.pages == 0 then return false end
+
+	local f = self:Build()
+	self.item = item
+	self.zoomed = nil
+
+	local p = B.db and B.db.progress[item.key]
+	local at = (p and not p.done and p.page) or 1
+	if at < 1 or at > #item.pages then at = 1 end
+	self.page = at
+
+	if B.Rack then B.Rack:Close() end
+	self:Size()
+	self:Paint()
+	self:Remember()
+	f:Show()
+	f:Raise()
+	return true
+end
+
+function Reader:Close()
+	if self.frame then self.frame:Hide() end
+	self.item = nil
+end
+
+--- What was being read, for "your place has been kept".
+function Reader:Place()
+	if not self:IsOpen() or not self.item then return nil end
+	return self.item.title, self.page or 1
+end
+
+B:Listen("HOST", function()
+	if Reader.frame then Reader.frame:SetParent(host()) end
+end)
+
+function BackIssues.Open(key)
+	return Reader:Open(key)
+end

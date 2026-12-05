@@ -1,0 +1,72 @@
+# Plan
+
+Agreed 5 December 2026.
+
+## What this is
+
+The gossip magazines from Lattice's IFEC, taken out and made their own addon.
+The fiction: the waiting room of Dr. Veoj's surgery, where you read something
+trashy because pain is coming and you cannot hurry it. IFEC owns one wait, the
+flight path. Back Issues owns the others.
+
+## Decisions
+
+- **Name:** Back Issues. Tagline: "Dr. Veoj will see you shortly."
+- **Standalone**, with Lattice as an optional dependency, never the reverse.
+- **Pages are baked art plus live text.** Layout is done at build time in a
+  browser; the game only places lines. See `CONTRACT.md`.
+- **English only.** So any story may use the reader's character.
+- **One pack addon per month** (a "pile").
+- **Art:** Midjourney for generated art, in-game screenshots for reader photos.
+- **Formats persist, titles are disposable.** A format (rag, consumer test,
+  geographic, enthusiast, homes and lifestyle, trade journal, wildcards) is a
+  reusable kit. A title is one joke on top and usually gets one issue. The rag
+  is the exception that recurs.
+- **Donors.** Every issue is tagged with who left it in the waiting room. The
+  staff are Dr. Veoj's undead assistants. The receptionist is Brainda.
+- **The monthly pile:** two rags, one consumer test, one highbrow, one wildcard.
+
+## Phases
+
+1. **Probes.** In the game, on Forever (Era later, if ever): `/bi probe`, and
+   `/bi probe events on` through a battleground queue, a death and a group.
+   Settles text fidelity, rotation, and which wait events are real.
+2. **Walking skeleton.** One hand-written page through the whole path. Done:
+   built by the press and seen in the game on Forever.
+3. **Addon MVP.** Rack to the mockups (covers at angles, donor notes, shelf
+   strips), a launcher, options. Release standalone.
+4. **Receptionist.** Detectors rebuilt on whatever phase 1 proved.
+5. **Lattice integration.** See `LATTICE-HANDOVER.md`. Done by the Lattice
+   session, from instructions written once this addon's API is fixed.
+6. **Factory.** In `BackIssues-Press`. Bible and two format kits first, then
+   the deterministic half as code, then the agent roles.
+
+## Known gaps in the scaffold
+
+- Nothing has been run in the game. Expect the vertical position of live text
+  to need a per-font correction: the browser reports a line box taller than
+  the font size (Anton at 80 px reports 120 px), and the game may not.
+- **Live text always draws over the art.** Anything meant to sit on top of a
+  headline (a sticker, a tag, a torn corner) is baked into the background and
+  so ends up behind the words: on the test page, "SHOCK CONFESSION" and "DO
+  NOT REMOVE FROM SURGERY". The contract needs a foreground layer: art above
+  the live text, e.g. a page `fg` texture with transparency, or a list of
+  placed overlay textures. The press would split the page into under and over.
+- **Live text sat high; fixed in the press.** The browser's `y` is the top of
+  the font's content area; the game puts the baseline ascent / (ascent +
+  descent) of the size below a string's top. The press now moves every line
+  down by the difference from the font file's own metrics (Anton 0.395 x
+  size, Libre Franklin 0.169), confirmed by eye on Forever.
+- **Live text is 4 to 8% wider in the game, and the rule is known.**
+  Measured on Forever, December 2026 (3840x1600, UI scale 0.64, reader 0.7,
+  so 0.933 screen pixels per page pixel). The game rounds the font size to
+  whole screen pixels, takes each glyph's unhinted advance from the font,
+  and rounds it UP to a whole pixel. With that, 30 of 33 lines are predicted
+  within 1% (mean 0.5%). Kerning is not it: shaping reproduces the browser
+  to within 1%. The excess is about half a screen pixel per character, so
+  it is worst for small type on a small reader.
+- The rack is a plain grid. No rotation, sticky notes or shelf strips.
+- No options panel; settings are slash commands.
+- `Core/Legacy.lua` depends on load order and goes away at phase 5.
+- No launcher button. `/bi` only.
+- No licence file yet.

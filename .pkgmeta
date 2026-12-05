@@ -1,0 +1,14 @@
+package-as: BackIssues
+
+manual-changelog:
+    filename: CHANGELOG.md
+    markup-type: markdown
+
+ignore:
+    - Tools
+    - docs
+    - .claude
+    - .github
+    - Claude outputs
+
+enable-nolib-creation: no

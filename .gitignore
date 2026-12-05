@@ -1,0 +1,13 @@
+SavedVariables/
+__pycache__/
+*.pyc
+.venv/
+*.bak
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+.claude/settings.local.json
+
+# Files a Claude chat session drops into its attached folder.
+Claude outputs/

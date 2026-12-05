@@ -1,0 +1,119 @@
+--[[--------------------------------------------------------------------------
+	Back Issues :: core
+
+	The addon table, the saved variables and a small event dispatcher.
+
+	`B` is private to this addon's files. `BackIssues` is the public global:
+	content packs and Lattice talk to that and nothing else. The public
+	surface is documented in docs/CONTRACT.md.
+----------------------------------------------------------------------------]]
+
+local ADDON, B = ...
+
+BackIssues = BackIssues or {}
+B.API = BackIssues
+B.ADDON = ADDON
+
+local meta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+B.version = (meta and meta(ADDON, "Version")) or "dev"
+
+local DEFAULTS = {
+	-- itemKey -> { page = n, done = bool }
+	progress = {},
+	-- How much of a 1024 page to draw, as a fraction. The screen only clamps.
+	readerScale = 0.7,
+	-- Offer the rack when a wait starts.
+	prompt = true,
+	-- Which waits the receptionist notices. Flight paths are IFEC's.
+	waits = { battleground = true, dead = true, group = false, afk = false },
+	probe = {},
+}
+
+local function fill(into, from)
+	for k, v in pairs(from) do
+		if type(v) == "table" then
+			if type(into[k]) ~= "table" then into[k] = {} end
+			fill(into[k], v)
+		elseif into[k] == nil then
+			into[k] = v
+		end
+	end
+	return into
+end
+
+function B:Print(...)
+	local msg = strjoin(" ", tostringall(...))
+	DEFAULT_CHAT_FRAME:AddMessage("|cffff6a4dBack Issues|r: " .. msg)
+end
+
+-- ---------------------------------------------------------------------------
+-- events
+-- ---------------------------------------------------------------------------
+
+local frame = CreateFrame("Frame")
+local handlers = {}
+
+--- Run `fn(...)` whenever `event` fires. Returns false if this client does
+--  not have the event at all: Era and Forever do not share every one, and
+--  registering an unknown event is a Lua error rather than a quiet no.
+function B:On(event, fn)
+	if not handlers[event] then
+		if not pcall(frame.RegisterEvent, frame, event) then return false end
+		handlers[event] = {}
+	end
+	table.insert(handlers[event], fn)
+	return true
+end
+
+frame:SetScript("OnEvent", function(_, event, ...)
+	local list = handlers[event]
+	if not list then return end
+	for i = 1, #list do
+		local ok, err = pcall(list[i], ...)
+		if not ok then geterrorhandler()(err) end
+	end
+end)
+
+--- Listeners inside the addon: B:Listen("ITEMS", fn), B:Fire("ITEMS").
+local listeners = {}
+
+function B:Listen(what, fn)
+	listeners[what] = listeners[what] or {}
+	table.insert(listeners[what], fn)
+end
+
+function B:Fire(what, ...)
+	local list = listeners[what]
+	if not list then return end
+	for i = 1, #list do
+		local ok, err = pcall(list[i], ...)
+		if not ok then geterrorhandler()(err) end
+	end
+end
+
+-- ---------------------------------------------------------------------------
+-- start-up
+-- ---------------------------------------------------------------------------
+
+B:On("ADDON_LOADED", function(name)
+	if name ~= ADDON then return end
+	BackIssuesDB = fill(BackIssuesDB or {}, DEFAULTS)
+	B.db = BackIssuesDB
+end)
+
+B:On("PLAYER_LOGIN", function()
+	B.ready = true
+	B:Fire("READY")
+end)
+
+-- ---------------------------------------------------------------------------
+-- hooks for a host UI (Lattice)
+-- ---------------------------------------------------------------------------
+
+--- Parent our windows to `host` instead of UIParent. Lattice passes the frame
+--  it keeps outside UIParent, so the reader survives the interface being
+--  hidden in flight.
+function BackIssues.SetHost(host)
+	B.host = host
+	B:Fire("HOST")
+end
