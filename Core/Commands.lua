@@ -4,6 +4,7 @@
 	    /bi               open or close the rack
 	    /bi seat          pretend a wait has started
 	    /bi called        pretend you have been called
+	    /bi toast         show the notice to drag it somewhere; /bi toast reset
 	    /bi scale 0.8     how much of a page to draw (0.4 to 1.0)
 	    /bi prompt        switch the "please take a seat" offer on or off
 	    /bi packs         what registered, and what was refused and why
@@ -25,6 +26,10 @@ SlashCmdList.BACKISSUES = function(msg)
 	elseif cmd == "seat" then
 		B.Receptionist:Pretend(true)
 
+	elseif cmd == "toast" then
+		B.Receptionist:BuildToast()
+		B.Receptionist:Place(rest:lower() == "reset")
+		B.Receptionist:Seat("Drag this where you want it")
 	elseif cmd == "called" then
 		B.Receptionist:Pretend(false)
 
@@ -56,6 +61,6 @@ SlashCmdList.BACKISSUES = function(msg)
 		if B.Probe then B.Probe:Run(rest) else B:Print("the probe is not loaded") end
 
 	else
-		B:Print("/bi, /bi seat, /bi called, /bi scale <n>, /bi prompt, /bi packs, /bi probe")
+		B:Print("/bi, /bi seat, /bi called, /bi toast [reset], /bi scale <n>, /bi prompt, /bi packs, /bi probe")
 	end
 end

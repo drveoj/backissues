@@ -47,8 +47,21 @@ function Receptionist:BuildToast()
 	local f = Skin.Panel(B.host or UIParent, "BackIssuesToast")
 	f:SetFrameStrata("DIALOG")
 	f:SetSize(300, 128)
-	f:SetPoint("TOP", UIParent, "TOP", 0, -140)
+	f:SetClampedToScreen(true)
 	f:Hide()
+
+	-- MOVABLE, AND REMEMBERED. Its first home was top centre, which is where
+	-- the game's own popups (Release Spirit, the battleground call) appear.
+	f:SetMovable(true)
+	f:EnableMouse(true)
+	f:RegisterForDrag("LeftButton")
+	f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+	f:SetScript("OnDragStop", function(self)
+		self:StopMovingOrSizing()
+		local point, _, rel, x, y = self:GetPoint()
+		B.db.toastAt = { point = point, rel = rel, x = x, y = y }
+	end)
+	self:Place()
 
 	f.ticket = Skin.Ticket(f, "047")
 	f.ticket:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -12)
@@ -77,6 +90,19 @@ function Receptionist:BuildToast()
 
 	self.toast = f
 	return f
+end
+
+-- Right of the screen, a little above the middle: clear of the popups at
+-- top centre and of the action bars.
+local TOAST_HOME = { point = "RIGHT", rel = "RIGHT", x = -60, y = 120 }
+
+function Receptionist:Place(reset)
+	local f = self.toast
+	if not f then return end
+	if reset then B.db.toastAt = nil end
+	local at = B.db.toastAt or TOAST_HOME
+	f:ClearAllPoints()
+	f:SetPoint(at.point, UIParent, at.rel, at.x, at.y)
 end
 
 function Receptionist:Seat(label)

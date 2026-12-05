@@ -66,7 +66,7 @@ BG[1] = "confirm"; FIRE("UPDATE_BATTLEFIELD_STATUS")
 print("after pop: reader open", B.Reader:IsOpen(), "| toast", BackIssuesToast.head:GetText(), "|", BackIssuesToast.body:GetText())
 BG[1] = nil; FIRE("UPDATE_BATTLEFIELD_STATUS")
 B.Reader:Open(items[1]); FIRE("PLAYER_REGEN_DISABLED"); print("after combat: reader open", B.Reader:IsOpen())
-SlashCmdList.BACKISSUES("seat"); SlashCmdList.BACKISSUES("called")
+SlashCmdList.BACKISSUES("seat"); SlashCmdList.BACKISSUES("called"); SlashCmdList.BACKISSUES("toast"); SlashCmdList.BACKISSUES("toast reset")
 -- legacy: a Lattice-style pack registering after us
 AetherUI_IFEC = { Register = function(m) LATTICE_SAW = m.packId end }
 FIRE("ADDON_LOADED", "Lattice")
