@@ -46,6 +46,9 @@ local HOME = {
 	NightElf = "Darnassus",
 	Orc = "Orgrimmar", Troll = "Orgrimmar", Tauren = "Thunder Bluff",
 	Scourge = "the Undercity", Undead = "the Undercity",
+	-- Forever's new race. "Skyborne" as UnitRace's token is a guess: check it
+	-- in the game. The city's name is from memory too (2026-12-05).
+	Skyborne = "Valanaar",
 }
 local FACTION_HOME = { Alliance = "Stormwind", Horde = "Orgrimmar" }
 
