@@ -161,9 +161,9 @@ Each has a working default in `UI/Rack.lua`, which can be changed later.
    512 square texture and the rack's cards stretch it back to shape.
 3. **The backdrop art.** Made, 6 December: flat, top-down planks in slime
    green and purple, from Midjourney (`docs/art/waiting-room-table.png`,
-   1448 by 1086). The sides are trimmed to the rack's 14:11 and the result
-   squeezed into a 1024 texture. Its slime splats land in the gaps between
-   the covers; a 2x upscale would allow 2048 for 4K.
+   2048 by 1608, already 14:11). It is a 2048 square texture so it stays
+   sharp at 4K; that costs about 16 MB of video memory while the rack is
+   loaded. Its slime splats land in the gaps between the covers.
 4. **Rotated text.** Settled in the game, 6 December. The tab, the scrap and
    the placard are live text, turned with `FontString:SetRotation`, and
    `Texture:SetRotation` turns the whole quad.

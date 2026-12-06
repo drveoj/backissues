@@ -503,9 +503,9 @@ function Rack:Build()
 	f:Hide()
 	tinsert(UISpecialFrames, "BackIssuesRack")
 
-	-- The room: the painted table (docs/art/waiting-room-table.png, sides
-	-- trimmed to 14:11, squeezed into a 1024 square and stretched back
-	-- here), under the header and the
+	-- The room: the painted table (docs/art/waiting-room-table.png, 14:11,
+	-- stretched into a 2048 square for 4K and squeezed back here), under
+	-- the header and the
 	-- ticker as tinted bands so their type stays readable. The ground colour
 	-- underneath shows if the texture is missing.
 	f.ground = f:CreateTexture(nil, "BACKGROUND", nil, -8)
