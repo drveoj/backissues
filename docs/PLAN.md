@@ -13,6 +13,8 @@ flight path. Back Issues owns the others.
 
 - **Name:** Back Issues. Tagline: "Dr. Veoj will see you shortly."
 - **Standalone**, with Lattice as an optional dependency, never the reverse.
+- **No flight paths, even without Lattice** (Joe, 6 December). IFEC keeps
+  the flight with its music and podcasts; only the magazines move here.
 - **Pages are baked art plus live text.** Layout is done at build time in a
   browser; the game only places lines. See `CONTRACT.md`.
 - **English only.** So any story may use the reader's character.
