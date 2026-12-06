@@ -21,6 +21,7 @@ local manifest = {
 			masthead = "take_a_hearth",
 			format   = "rag",
 			donor    = "the cleaner",
+			cover    = PAGES .. "test_page_001\\cover",
 			pages = {
 				{
 					bg = PAGES .. "test_page_001\\page-01",

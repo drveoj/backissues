@@ -17,6 +17,8 @@
 	    /bi probe nudge <font> <fraction>
 	                           move a font's lines down by fraction x size (try it
 	                           with the overlay on); no fraction clears it
+	    /bi probe rack         put six stand-in issues on the table (until /reload),
+	                           so the rack's layout and paging can be judged
 	    /bi probe clear
 
 	1 compares, for every pre-broken line of every contract-2 page installed,
@@ -401,6 +403,43 @@ B:Listen("READY", function()
 end)
 
 -- ---------------------------------------------------------------------------
+-- 4. a full table
+-- ---------------------------------------------------------------------------
+
+-- Stand-ins borrowing the starter issue's pages, named after the mockup's
+-- covers. Registered as a pack of their own, gone at the next /reload.
+local STANDINS = {
+	{ "rez_me_up", "Rez Me Up!", "GHOST WALK OF SHAME", "Brainda" },
+	{ "what_mount", "What Mount?", "42 SADDLES TESTED", "the 2 o'clock" },
+	{ "explorers", "Explorers' League Quarterly", "THE LONG WALK OF THE MURLOC", "the householder" },
+	{ "questionable", "The Azeroth Journal of Questionable Experiment", "INFORMED CONSENT: IS IT NECESSARY?", "Dr. Veoj" },
+	{ "my_imp", "Take a Hearth, No. 15", "MY IMP TOLD EVERYONE", "the cleaner" },
+	{ "win_gold", "Puzzle Corner", "WIN 500 GOLD", "the cleaner" },
+}
+
+function Probe:Rack()
+	if B.Registry.packs.BackIssues_ProbeRack then
+		B.Rack:Open()
+		return B:Print("the stand-ins are already on the table")
+	end
+	local source = B.Registry:Items()[1]
+	if not source then return B:Print("no issue installed to borrow pages from") end
+	local items = {}
+	for _, s in ipairs(STANDINS) do
+		items[#items + 1] = {
+			id = s[1], title = s[2], headline = s[3], donor = s[4],
+			cover = source.cover, pages = source.pages,
+		}
+	end
+	B.Registry:Register({
+		packId = "BackIssues_ProbeRack", apiVersion = 2, displayName = "Probe stand-ins",
+		pile = "probe", fonts = source.fonts, items = items,
+	})
+	B.Rack:Open()
+	B:Print("six stand-ins on the table; /reload takes them away")
+end
+
+-- ---------------------------------------------------------------------------
 
 function Probe:Run(arg)
 	local cmd, rest = (arg or ""):match("^(%S*)%s*(.-)$")
@@ -418,6 +457,8 @@ function Probe:Run(arg)
 		self:Overlay()
 	elseif cmd == "nudge" then
 		self:Nudge(rest)
+	elseif cmd == "rack" then
+		self:Rack()
 	elseif cmd == "clear" then
 		if watcher then watcher:UnregisterAllEvents() end
 		B.db.probe = {}

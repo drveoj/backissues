@@ -94,6 +94,7 @@ function Registry:Register(manifest)
 				format   = item.format,   -- "rag", "consumer", "geographic", ...
 				donor    = item.donor,    -- who left it in the waiting room
 				cover    = item.cover,    -- optional texture for the rack
+				headline = item.headline, -- optional, for the rack's ticker
 				pages    = item.pages,
 				fonts    = fonts,
 				pile     = manifest.pile,

@@ -46,8 +46,9 @@ flight path. Back Issues owns the others.
      show the first time someone queues, no special run needed.
 2. **Walking skeleton.** One hand-written page through the whole path. Done:
    built by the press and seen in the game on Forever.
-3. **Addon MVP.** Rack to the mockups (covers at angles, donor notes, shelf
-   strips), a launcher, options. Release standalone.
+3. **Addon MVP.** Rack to the mockups (`docs/RACK.md`), a launcher,
+   options. Release standalone. The rack is built (6 December), awaiting a
+   look in the game; the launcher and options are not.
 4. **Receptionist.** Detectors rebuilt on whatever phase 1 proved.
 5. **Lattice integration.** See `LATTICE-HANDOVER.md`. Done by the Lattice
    session, from instructions written once this addon's API is fixed.
@@ -78,7 +79,7 @@ flight path. Back Issues owns the others.
   within 1% (mean 0.5%). Kerning is not it: shaping reproduces the browser
   to within 1%. The excess is about half a screen pixel per character, so
   it is worst for small type on a small reader.
-- The rack is a plain grid. No rotation, sticky notes or shelf strips.
+- The rack has no painted backdrop yet (three flat bands stand in).
 - No options panel; settings are slash commands.
 - `Core/Legacy.lua` depends on load order and goes away at phase 5.
 - No launcher button. `/bi` only.

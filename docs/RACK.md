@@ -1,0 +1,167 @@
+# The rack: build target
+
+Written 5 December 2026 from the design chat, for whoever builds `UI/Rack.lua`.
+
+The plain grid in the scaffold was a wireframe. **This is the rack to build.**
+Joe's verdict on the grid: "humdrum and boring". The rack has to look like
+somewhere you would want to poke about: it is the waiting room of Dr. Veoj's
+surgery, in the same visual language as drveoj.com.
+
+## The reference
+
+| File | What it is |
+|---|---|
+| `docs/mockups/rack.png` | The rack at rest |
+| `docs/mockups/rack-hover.png` | The same, with one magazine hovered (What Mount?, top right) |
+| `docs/mockups/rack.html` | The mockup itself. Open it in a browser and hover the magazines |
+| `Media/Fonts/` | The three chrome fonts as `.ttf`, with their licences |
+
+The mockup is 1120 by 880 design pixels. Every position below is in those
+pixels, measured from the top-left, and is the inline `left`/`top`/`width`/
+`height` in `rack.html`. Scale the whole thing to the screen the way the
+reader scales a page.
+
+**Rotation sign:** the angles below are CSS (positive is clockwise).
+`Texture:SetRotation` takes radians and positive is anticlockwise, so negate.
+
+## Layers, back to front
+
+### 1. The room
+
+One painted backdrop texture, 1120 by 880, the same trick as the lair image
+on drveoj.com. **Joe supplies this from Midjourney; it does not exist yet.**
+Until it does, draw the three flat bands the mockup shows:
+
+| Band | y | Colour |
+|---|---|---|
+| Header | 0 to 150 | `#0b1216` |
+| Table | 150 to 800 | `#121d23`, 1 px `#24363e` line top and bottom |
+| Ticker | 800 to 880 | `#05090b`, 1 px `#24363e` line on top |
+
+### 2. Header
+
+| Element | Position | Style |
+|---|---|---|
+| Kicker: `THE SURGERY OF DR. VEOJ. WAITING ROOM.` | 60, 30 | Special Elite 13, `#a8f04a` |
+| Title: `Back Issues.` then `Take one.` | 60, 50 | Grenze Gotisch Black 76; first part `#e9e4d0`, second `#a8f04a` |
+| Tagline (below) | 60, 126 | Special Elite 12, `#b9c4bb` |
+| LED board | right edge 60 from the right, top 34, 236 wide | `#05090b`, 2 px `#24363e` border, soft `#ff6b4a` glow |
+
+The tagline is Joe's wording and must not be edited:
+
+> Please put it back when you're called for your experiment...sorry...we mean treatment...
+
+The LED board has two rows, label left and number right: `NOW SERVING 041`
+and `YOU ARE 047`. Labels Special Elite 11 `#b9c4bb`, numbers Special Elite 30
+`#ff6b4a`. "You are" is the receptionist's ticket number; "now serving" is any
+lower number.
+
+### 3. Top of the pile (the hero)
+
+| Element | Position | Size | Rotation |
+|---|---|---|---|
+| Hero cover | 70, 176 | 300 by 390 | -4 |
+| Tab: `TOP OF THE PILE` | 70, 152 | text | -4 |
+| Scrap of paper | 330, 540 | 214 wide | +4 |
+| Button: `READ IT` | 70, 612 | 46 high | 0 |
+| Button: `CARRY ON WHERE I LEFT OFF` | 70, 672 | 44 high | 0 |
+| Placard | 318, 664 | 190 wide | 0 |
+
+- The hero always wears the slime outline and glow that other covers only get
+  on hover: 3 px `#a8f04a` outline, soft `#a8f04a` glow.
+- The tab is `#a8f04a` with `#0b1216` Special Elite 11.
+- The scrap is `#e9e4d0` paper. `HRRNNGH!` in Permanent Marker 27 `#3b5a12`,
+  then in Special Elite 11 `#1a1a12`: "Brianz recommends this one. Or wants to
+  eat it. We have never established which."
+- `READ IT` is `#a8f04a` with `#0b1216` Special Elite 14 and a slime glow.
+  The second button is an outline: 1 px `#b9c4bb`, text `#e9e4d0`.
+- The placard is `#e9e4d0`: `RING FOR ATTENTION` in Special Elite 12, and
+  under it `do NOT ring` in Permanent Marker 20 `#7a1408`, rotated -5.
+
+### 4. The scatter
+
+Four more covers, each 214 by 276:
+
+| Slot | Position | Rotation |
+|---|---|---|
+| A | 560, 172 | -6 |
+| B | 824, 188 | +5 |
+| C | 610, 486 | +4 |
+| D | 862, 478 | -5 |
+
+### 5. Ticker
+
+In the bottom band, padded 60 either side:
+
+- Left: `TODAY IN THE RAGS`, Special Elite 12, `#ff9a3d`.
+- Middle: the headlines of the issues on the table joined with ` /// `,
+  Special Elite 14, `#e9e4d0`, one line, clipped. Scrolling it is a bonus.
+- Right, two lines, right-aligned: `WAITING FOR` (Special Elite 11 `#b9c4bb`)
+  and what `Receptionist:Describe()` returns (Special Elite 14 `#a8f04a`).
+  Hidden when there is no wait.
+
+## Behaviour
+
+- **Hover a cover:** it lifts 14 px, straightens to 0 degrees, grows to 1.05,
+  comes to the front, and gets the slime outline and glow. About 0.18 s.
+  It goes back when the pointer leaves.
+- **Click a cover:** open it in the reader.
+- **`READ IT`:** opens the hero.
+- **`CARRY ON WHERE I LEFT OFF`:** what `Rack:Resume()` does now.
+- **Which issue is the hero:** the newest issue in the newest pile that is
+  not finished; if all are finished, the newest issue.
+- **Slots A to D:** the next four issues in rack order.
+
+## Covers are textures
+
+In the mockup the covers are HTML. In the game each must be a baked texture,
+sticky notes and donor labels included. The manifest already has an optional
+`cover` field per issue (see `CONTRACT.md`).
+
+## Colours and fonts
+
+| Name | Hex | Used for |
+|---|---|---|
+| ground | `#0b1216` | header |
+| panel | `#121d23` | table |
+| shadow | `#05090b` | ticker, LED board |
+| line | `#24363e` | rules, borders |
+| slime | `#a8f04a` | highlights, hover, primary button |
+| ember | `#ff9a3d` | ticker label |
+| alarm | `#ff6b4a` | LED numbers |
+| bone | `#e9e4d0` | text, paper scraps |
+| ink | `#1a1a12` | text on paper |
+| moss | `#3b5a12` | marker scrawl |
+| rust | `#7a1408` | marker scrawl, warnings |
+| muted | `#b9c4bb` | secondary text |
+
+These are drveoj.com's own tokens (`drveojcom/src/styles/global.css`). They
+replace the surgery-green palette in `Core/Skin.lua`; the reader and the
+receptionist notices should move to them too.
+
+| Font | File in `Media/Fonts/` | Licence | Used for |
+|---|---|---|---|
+| Grenze Gotisch Black | `GrenzeGotisch-Black.ttf` | OFL | the title |
+| Special Elite | `SpecialElite-Regular.ttf` | Apache 2.0 | labels, buttons, ticker |
+| Permanent Marker | `PermanentMarker-Regular.ttf` | Apache 2.0 | scrawl |
+
+The font files are Latin subsets. Moved from `docs/mockups/fonts/` to
+`Media/Fonts/` (which ships), with their licence files.
+
+## Not decided (defaults built, 6 December 2026)
+
+Each has a working default in `UI/Rack.lua`, which can be changed later.
+
+1. **More than five issues.** Built: the hero stays and the four slots page
+   (mouse wheel, or the `MORE ON THE PILE` arrows under the table). A second
+   heap or a taller table are still open.
+2. **Cover shape.** Built: covers stay portrait. An issue may have its own
+   `cover.html`, designed at 788 by 1024 (the card's shape). The press
+   squeezes it into a 512 square texture and the rack stretches it back.
+   Without one, the press uses the left 788 px of page one. A hand-built pack
+   with no `cover` shows the middle of page one's background.
+3. **The backdrop art.** Not made yet; the three bands stand in.
+4. **Rotated text.** `FontString:SetRotation` exists on Forever (probe, 5
+   December), so the tab, the scrap and the placard are live text, turned.
+   Whether `Texture:SetRotation` turns the quad (and not only its picture),
+   and which point a FontString turns about, need seeing in the game.

@@ -30,11 +30,17 @@ local function anyActive()
 	return next(Receptionist.active) ~= nil
 end
 
---- "Alterac Valley queue", for the strip under the page. Nil when not waiting.
-function Receptionist:Describe()
+--- What you are waiting for, bare: "Alterac Valley queue". Nil when not.
+function Receptionist:Label()
 	local kind = next(self.active)
 	if not kind then return nil end
-	return "Waiting: " .. (self.labels[kind] or kind)
+	return self.labels[kind] or kind
+end
+
+--- "Waiting: Alterac Valley queue", for the strip under the page.
+function Receptionist:Describe()
+	local label = self:Label()
+	return label and ("Waiting: " .. label) or nil
 end
 
 -- ---------------------------------------------------------------------------
@@ -143,6 +149,7 @@ function Receptionist:Begin(kind, label)
 	local first = not anyActive()
 	self.active[kind] = true
 	self.labels[kind] = label
+	B:Fire("WAIT")
 	if not first then return end
 
 	self.ticketNumber = math.random(12, 480)
@@ -159,6 +166,7 @@ function Receptionist:End(kind, called, reason)
 	if not self.active[kind] then return end
 	self.active[kind] = nil
 	self.labels[kind] = nil
+	B:Fire("WAIT")
 
 	if not called then
 		if not anyActive() and self.toast then self.toast:Hide() end

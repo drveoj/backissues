@@ -35,7 +35,13 @@ Load order does not matter: a pack that loads first leaves its manifest in
             masthead = "take_a_hearth",
             format   = "rag",             -- rag, consumer, geographic, ...
             donor    = "the cleaner",     -- who left it in the waiting room
-            cover    = [[...texture...]], -- optional; else page 1's background
+            cover    = [[...texture...]], -- optional. A portrait cover (designed
+                                          -- 788x1024, the rack card's shape)
+                                          -- squeezed into a square texture; the
+                                          -- rack stretches it back. Without it,
+                                          -- the middle of page 1's background
+            headline = "42 SADDLES TESTED", -- optional; else page 1's largest
+                                          -- type. The rack's ticker uses it
             pages    = { ... },
         },
     },

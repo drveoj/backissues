@@ -1,31 +1,69 @@
 --[[--------------------------------------------------------------------------
 	Back Issues :: rack
 
-	The pile on the waiting-room table: every issue from every installed pack,
-	eight to a screen, each with how far you got and who left it there.
+	The waiting room of Dr. Veoj's surgery: the table with the pile on it.
+	Built to docs/RACK.md and docs/mockups/rack.png; every position below is
+	a design pixel of that 1120 by 880 mockup, measured from its top-left.
 
-	A cover is the issue's `cover` texture if the pack gave one, otherwise the
-	background of page one. A scaffold: a plain grid, no rotation, no sticky
-	notes yet. The mockups are the target.
+	One hero ("top of the pile") and four covers scattered beside it, at
+	angles. More than five issues page through the four slots (mouse wheel or
+	the arrows under the table); the hero stays.
+
+	Angles are written as the mockup's CSS degrees (positive is clockwise) and
+	negated on the way in: SetRotation is anticlockwise.
 ----------------------------------------------------------------------------]]
 
 local ADDON, B = ...
 
 local Skin = B.Skin
 
-local Rack = { cells = {}, first = 1 }
+local Rack = { slots = {}, first = 1 }
 B.Rack = Rack
 
-local COLS, ROWS = 4, 2
-local CELL, GAP  = 150, 14
-local CAPTION    = 46
-local PAD, TOP_H, BAR_H = 14, 30, 34
-
+local W, H = 1120, 880
 local TAGLINE = "Please put it back when you're called for your experiment...sorry...we mean treatment..."
+local HOVER_TIME, LIFT, GROW = 0.18, 14, 0.05
+
+local HERO = { x = 70, y = 176, w = 300, h = 390, deg = -4 }
+local SCATTER = {
+	{ x = 560, y = 172, w = 214, h = 276, deg = -6 },
+	{ x = 824, y = 188, w = 214, h = 276, deg = 5 },
+	{ x = 610, y = 486, w = 214, h = 276, deg = 4 },
+	{ x = 862, y = 478, w = 214, h = 276, deg = -5 },
+}
 
 local function host()
 	return B.host or UIParent
 end
+
+local function rgb(col, a)
+	return col[1], col[2], col[3], a or 1
+end
+
+local function turn(region, rad)
+	if region.SetRotation then pcall(region.SetRotation, region, rad) end
+end
+
+local function cssAngle(deg)
+	return -math.rad(deg or 0)
+end
+
+--- Top-left placement in design pixels.
+local function at(region, parent, x, y, w, h)
+	region:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
+	if w and h then region:SetSize(w, h) elseif w then region:SetWidth(w) end
+end
+
+local function solid(parent, col, x, y, w, h, layer, sub)
+	local t = parent:CreateTexture(nil, layer or "BACKGROUND", nil, sub)
+	t:SetColorTexture(rgb(col))
+	at(t, parent, x, y, w, h)
+	return t
+end
+
+-- ---------------------------------------------------------------------------
+-- what goes on the table
+-- ---------------------------------------------------------------------------
 
 local function coverOf(item)
 	if item.cover then return item.cover end
@@ -34,44 +72,123 @@ local function coverOf(item)
 	return first and first.bg
 end
 
-local function stateOf(item)
-	local p = B.db and B.db.progress[item.key]
-	if not p then return "Unread" end
-	if p.done then return "Finished" end
-	return "Page " .. (p.page or 1) .. " of " .. #item.pages
+--- The cover's headline: an explicit `headline`, else the largest type on
+--  page one, read in order. Tokens filled, so it reads as the page does.
+local function headlineOf(item)
+	local text = item.headline
+	if not text then
+		local first = item.pages[1]
+		local lines = type(first) == "table" and first.lines or nil
+		if lines then
+			local big = 0
+			for _, l in ipairs(lines) do
+				if not l.wrap and (l.size or 0) > big then big = l.size end
+			end
+			local parts = {}
+			for _, l in ipairs(lines) do
+				if not l.wrap and l.size == big and l.text then parts[#parts + 1] = l.text end
+			end
+			if #parts > 0 then text = table.concat(parts, " ") end
+		end
+	end
+	text = text or item.title or ""
+	if B.Tokens and B.Tokens.Fill then text = B.Tokens:Fill(text) end
+	return text
+end
+Rack.headlineOf = headlineOf
+
+local function finished(item)
+	local p = B.db and B.db.progress and B.db.progress[item.key]
+	return p and p.done
 end
 
-local function buildCell(parent, index)
+-- A pile named like "2026-12" sorts by date; anything else ("starter") is
+-- older than every dated pile.
+local function pileKey(item)
+	local pile = item.pile
+	if type(pile) == "string" and pile:match("^%d%d%d%d%-%d%d") then return pile end
+	return ""
+end
+
+--- The hero: the newest issue in the newest pile that is not finished; if
+--  all are finished, the newest issue. "Newest" within a pile is the last
+--  the pack lists. Returns the hero and the rest, in rack order.
+function Rack:Arrange(items)
+	local hero, heroAt, heroKey
+	local newest, newestAt, newestKey
+	for i, item in ipairs(items) do
+		local key = pileKey(item)
+		if not newest or key > newestKey or (key == newestKey and i > newestAt) then
+			newest, newestAt, newestKey = item, i, key
+		end
+		if not finished(item) then
+			if not hero or key > heroKey or (key == heroKey and i > heroAt) then
+				hero, heroAt, heroKey = item, i, key
+			end
+		end
+	end
+	hero = hero or newest
+	local rest = {}
+	for _, item in ipairs(items) do
+		if item ~= hero then rest[#rest + 1] = item end
+	end
+	return hero, rest
+end
+
+-- ---------------------------------------------------------------------------
+-- a magazine on the table
+-- ---------------------------------------------------------------------------
+
+-- Everything a card draws, each anchored by insets so resizing the card
+-- (the hover grow) resizes the lot, and each rotated about the card's
+-- centre, which is also its own.
+local function inset(t, card, d)
+	t:SetPoint("TOPLEFT", card, "TOPLEFT", -d, d)
+	t:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", d, -d)
+end
+
+local function buildCard(parent, spec)
 	local b = CreateFrame("Button", nil, parent)
-	b:SetSize(CELL, CELL + CAPTION)
+	b.spec = spec
+	b.rad = cssAngle(spec.deg)
+	b.t = 0
+	b.parts = {}
 
-	b.paper = b:CreateTexture(nil, "BACKGROUND")
-	b.paper:SetPoint("TOPLEFT")
-	b.paper:SetSize(CELL, CELL)
-	b.paper:SetColorTexture(Skin.c.paper[1], Skin.c.paper[2], Skin.c.paper[3], 1)
+	local function part(layer, sub)
+		local t = b:CreateTexture(nil, layer, nil, sub)
+		b.parts[#b.parts + 1] = t
+		return t
+	end
 
-	b.cover = b:CreateTexture(nil, "ARTWORK")
-	b.cover:SetPoint("TOPLEFT")
-	b.cover:SetSize(CELL, CELL)
+	-- A soft drop shadow: offset down, a little larger.
+	b.shadow = part("BACKGROUND", -8)
+	b.shadow:SetColorTexture(0, 0, 0, 0.45)
+	b.shadow:SetPoint("TOPLEFT", b, "TOPLEFT", -4, -6)
+	b.shadow:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 4, -16)
 
-	-- Shown when there is no cover texture to draw: the title, on the paper.
-	b.plain = Skin.Text(b, 13, Skin.c.ink, "CENTER")
-	b.plain:SetPoint("TOPLEFT", 8, -8)
-	b.plain:SetWidth(CELL - 16)
+	-- The slime glow, in rings, and the 3 px outline. Shown when lit.
+	b.glow = {}
+	for i, ring in ipairs({ { 18, 0.05 }, { 11, 0.09 }, { 6, 0.16 } }) do
+		local g = part("BACKGROUND", -7 + i)
+		g:SetColorTexture(rgb(Skin.c.slime, ring[2]))
+		inset(g, b, ring[1])
+		b.glow[i] = g
+	end
+	b.outline = part("BORDER")
+	b.outline:SetColorTexture(rgb(Skin.c.slime))
+	inset(b.outline, b, 3)
 
-	b.title = Skin.Text(b, 11, Skin.c.text)
-	b.title:SetPoint("TOPLEFT", b.paper, "BOTTOMLEFT", 0, -4)
-	b.title:SetWidth(CELL)
-	if b.title.SetMaxLines then b.title:SetMaxLines(1) end
-	if b.title.SetWordWrap then b.title:SetWordWrap(false) end
+	b.paper = part("ARTWORK", -1)
+	b.paper:SetColorTexture(rgb(Skin.c.bone))
+	inset(b.paper, b, 0)
 
-	b.state = Skin.Text(b, 11, Skin.c.dim)
-	b.state:SetPoint("TOPLEFT", b.title, "BOTTOMLEFT", 0, -2)
-	b.state:SetWidth(CELL)
+	b.cover = part("ARTWORK", 1)
+	inset(b.cover, b, 0)
 
-	b.donor = Skin.Text(b, 10, Skin.c.dim)
-	b.donor:SetPoint("TOPLEFT", b.state, "BOTTOMLEFT", 0, -2)
-	b.donor:SetWidth(CELL)
+	-- No texture to draw: the title on the paper.
+	b.plain = Skin.Text(b, 16, Skin.c.ink, "CENTER")
+	b.plain:SetPoint("CENTER")
+	b.plain:SetWidth(spec.w - 28)
 
 	b:SetScript("OnClick", function(self)
 		if self.item then B.Reader:Open(self.item) end
@@ -79,14 +196,267 @@ local function buildCell(parent, index)
 	return b
 end
 
+local function lightCard(b, on)
+	b.outline:SetShown(on)
+	for _, g in ipairs(b.glow) do g:SetShown(on) end
+end
+
+--- Lay a card out for hover progress t (0 at rest, 1 fully lifted).
+local function poseCard(b, t)
+	local s = b.spec
+	local grow = 1 + GROW * t
+	b:ClearAllPoints()
+	b:SetPoint("CENTER", b:GetParent(), "TOPLEFT", s.x + s.w / 2, -(s.y + s.h / 2) + LIFT * t)
+	b:SetSize(s.w * grow, s.h * grow)
+	local rad = b.rad * (1 - t)
+	for _, p in ipairs(b.parts) do turn(p, rad) end
+	turn(b.plain, rad)
+end
+
+local function animate(b, elapsed)
+	local goal = b.hovered and 1 or 0
+	local step = (elapsed or 0) / HOVER_TIME
+	if b.t < goal then b.t = math.min(goal, b.t + step) else b.t = math.max(goal, b.t - step) end
+	poseCard(b, b.t)
+	if b.t == goal then b:SetScript("OnUpdate", nil) end
+end
+
+local function hoverable(b)
+	b:SetScript("OnEnter", function(self)
+		self.hovered = true
+		self:SetFrameLevel(self.restLevel + 20)
+		lightCard(self, true)
+		self:SetScript("OnUpdate", animate)
+	end)
+	b:SetScript("OnLeave", function(self)
+		self.hovered = false
+		self:SetFrameLevel(self.restLevel)
+		lightCard(self, false)
+		self:SetScript("OnUpdate", animate)
+	end)
+end
+
+local function fillCard(b, item)
+	b.item = item
+	if not item then b:Hide(); return end
+	local cover = coverOf(item)
+	if cover then
+		b.cover:SetTexture(cover)
+		-- A `cover` is a portrait design squeezed square: drawn whole, it
+		-- comes back to shape. Page one is square: show its middle.
+		local a = item.cover and 1 or b.spec.w / b.spec.h
+		b.cover:SetTexCoord((1 - a) / 2, 1 - (1 - a) / 2, 0, 1)
+		b.cover:Show()
+		b.plain:SetText("")
+	else
+		b.cover:Hide()
+		b.plain:SetText(item.title or "")
+	end
+	b:Show()
+end
+
+-- ---------------------------------------------------------------------------
+-- a rotated scrap: a filled box with text lines on it, all turned together
+-- ---------------------------------------------------------------------------
+
+--- Places a child's centre at (dx, dy) from the scrap's centre, before the
+--  turn; y down, as in the mockup.
+local function onScrap(scrap, region, dx, dy, rad)
+	local c, s = math.cos(rad), math.sin(rad)
+	-- Rotating the offset anticlockwise by rad in y-up coordinates.
+	local x, y = dx, -dy
+	region:ClearAllPoints()
+	region:SetPoint("CENTER", scrap, "CENTER", x * c - y * s, x * s + y * c)
+	turn(region, rad)
+end
+
+local function buildScrap(parent, x, y, w, h, deg, col)
+	local f = CreateFrame("Frame", nil, parent)
+	at(f, parent, x, y, w, h)
+	f.rad = cssAngle(deg)
+	f.w, f.h = w, h
+
+	f.shadow = f:CreateTexture(nil, "BACKGROUND", nil, -2)
+	f.shadow:SetColorTexture(0, 0, 0, 0.45)
+	f.shadow:SetSize(w + 6, h + 8)
+	onScrap(f, f.shadow, 0, 6, f.rad)
+
+	f.fill = f:CreateTexture(nil, "BACKGROUND")
+	f.fill:SetColorTexture(rgb(col))
+	f.fill:SetSize(w, h)
+	onScrap(f, f.fill, 0, 0, f.rad)
+	return f
+end
+
+--- A text line on a scrap, its top-left at (x, y) inside the scrap.
+local function scrapText(f, text, x, y, w, size, col, font, extraDeg)
+	local fs = Skin.Text(f, size, col, "LEFT", font)
+	fs:SetWidth(w)
+	fs:SetText(text)
+	local h = fs:GetStringHeight() or size
+	onScrap(f, fs, x + w / 2 - f.w / 2, y + h / 2 - f.h / 2, f.rad + cssAngle(extraDeg))
+	return fs
+end
+
+-- ---------------------------------------------------------------------------
+-- the room
+-- ---------------------------------------------------------------------------
+
+local function fitScale()
+	local pw = UIParent:GetWidth() or 1365
+	local ph = UIParent:GetHeight() or 768
+	local s = math.min(1, 0.92 * ph / H, 0.92 * pw / W)
+	local want = B.db and tonumber(B.db.rackScale)
+	return want and s * want or s
+end
+
+local function buildHeader(f)
+	local kicker = Skin.Text(f, 13, Skin.c.slime)
+	at(kicker, f, 60, 30)
+	kicker:SetText("THE SURGERY OF DR. VEOJ. WAITING ROOM.")
+
+	local title = Skin.Text(f, 76, Skin.c.bone, "LEFT", Skin.TITLE)
+	at(title, f, 60, 44)
+	title:SetText("Back Issues. |cffa8f04aTake one.|r")
+	if title.SetWordWrap then title:SetWordWrap(false) end
+
+	local tag = Skin.Text(f, 12, Skin.c.muted)
+	at(tag, f, 60, 126)
+	tag:SetText(TAGLINE)
+
+	-- The LED board: 236 wide, its right edge 60 from the right.
+	local led = CreateFrame("Frame", nil, f)
+	at(led, f, W - 60 - 236, 34, 236, 90)
+	led.glow = led:CreateTexture(nil, "BACKGROUND", nil, -2)
+	led.glow:SetPoint("TOPLEFT", -12, 12)
+	led.glow:SetPoint("BOTTOMRIGHT", 12, -12)
+	led.glow:SetColorTexture(rgb(Skin.c.alarm, 0.07))
+	Skin.Fill(led, Skin.c.shadow)
+	Skin.Edge(led, Skin.c.line, 2)
+
+	local function row(label, top)
+		local l = Skin.Text(led, 11, Skin.c.muted)
+		l:SetPoint("TOPLEFT", led, "TOPLEFT", 16, -(top + 14))
+		l:SetText(label)
+		local n = Skin.Text(led, 30, Skin.c.alarm, "RIGHT")
+		n:SetPoint("TOPRIGHT", led, "TOPRIGHT", -16, -top)
+		return n
+	end
+	f.serving = row("NOW SERVING", 10)
+	f.you = row("YOU ARE", 48)
+
+	f.close = Skin.Button(f, "x", 22, 20)
+	f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -8, -8)
+	f.close:SetScript("OnClick", function() Rack:Close() end)
+end
+
+local function buildPile(f)
+	f.hero = buildCard(f, HERO)
+	f.hero.restLevel = f:GetFrameLevel() + 5
+	f.hero:SetFrameLevel(f.hero.restLevel)
+	lightCard(f.hero, true)
+	poseCard(f.hero, 0)
+
+	-- The tab above the hero.
+	local tab = CreateFrame("Frame", nil, f)
+	tab:SetFrameLevel(f.hero.restLevel + 2)
+	tab.text = Skin.Text(tab, 11, Skin.c.ground)
+	tab.text:SetText("TOP OF THE PILE")
+	local tw = (tab.text:GetStringWidth() or 100) + 18
+	at(tab, f, 70, 152, tw, 21)
+	tab.fill = tab:CreateTexture(nil, "BACKGROUND")
+	tab.fill:SetColorTexture(rgb(Skin.c.slime))
+	tab.fill:SetSize(tw, 21)
+	onScrap(tab, tab.fill, 0, 0, cssAngle(HERO.deg))
+	onScrap(tab, tab.text, 0, 0, cssAngle(HERO.deg))
+
+	for i, spec in ipairs(SCATTER) do
+		local card = buildCard(f, spec)
+		card.restLevel = f:GetFrameLevel() + 5 + i
+		card:SetFrameLevel(card.restLevel)
+		lightCard(card, false)
+		hoverable(card)
+		poseCard(card, 0)
+		Rack.slots[i] = card
+	end
+
+	-- Brianz's scrap of paper, over the hero's corner.
+	local scrap = buildScrap(f, 330, 540, 214, 100, 4, Skin.c.bone)
+	scrap:SetFrameLevel(f.hero.restLevel + 3)
+	scrapText(scrap, "HRRNNGH!", 14, 12, 186, 27, Skin.c.moss, Skin.MARKER)
+	scrapText(scrap, "Brianz recommends this one. Or wants to eat it. We have never established which.",
+		14, 46, 186, 11, Skin.c.ink)
+
+	f.read = Skin.Button(f, "READ IT", 101, 46, "primary", 14)
+	at(f.read, f, 70, 612)
+	f.read:SetScript("OnClick", function()
+		if f.hero.item then B.Reader:Open(f.hero.item) end
+	end)
+
+	f.resume = Skin.Button(f, "CARRY ON WHERE I LEFT OFF", 221, 44, "outline", 12)
+	at(f.resume, f, 70, 672)
+	f.resume:SetScript("OnClick", function() Rack:Resume() end)
+
+	-- The placard. Square to the table; only its scrawl is crooked.
+	local placard = buildScrap(f, 318, 664, 190, 60, 0, Skin.c.bone)
+	scrapText(placard, "RING FOR ATTENTION", 12, 10, 166, 12, Skin.c.ink)
+	scrapText(placard, "do NOT ring", 12, 30, 166, 20, Skin.c.rust, Skin.MARKER, -5)
+
+	-- More than five: page the scatter.
+	f.more = CreateFrame("Frame", nil, f)
+	at(f.more, f, 560, 770, 300, 22)
+	f.more.prev = Skin.Button(f.more, "<", 26, 20)
+	f.more.prev:SetPoint("LEFT")
+	f.more.prev:SetScript("OnClick", function() Rack:Page(-1) end)
+	f.more.text = Skin.Text(f.more, 11, Skin.c.muted)
+	f.more.text:SetPoint("LEFT", f.more.prev, "RIGHT", 8, 0)
+	f.more.next = Skin.Button(f.more, ">", 26, 20)
+	f.more.next:SetPoint("LEFT", f.more.text, "RIGHT", 8, 0)
+	f.more.next:SetScript("OnClick", function() Rack:Page(1) end)
+
+	f.empty = Skin.Text(f, 16, Skin.c.muted, "CENTER")
+	f.empty:SetPoint("CENTER", f, "TOPLEFT", W / 2, -475)
+	f.empty:SetText("The table is empty. Somebody has taken them all home.")
+end
+
+local function buildTicker(f)
+	local label = Skin.Text(f, 12, Skin.c.ember)
+	label:SetPoint("LEFT", f, "TOPLEFT", 60, -840)
+	label:SetText("TODAY IN THE RAGS")
+	f.tickerLabel = label
+
+	f.waitHead = Skin.Text(f, 11, Skin.c.muted, "RIGHT")
+	f.waitHead:SetPoint("BOTTOMRIGHT", f, "TOPLEFT", W - 60, -838)
+	f.waitHead:SetText("WAITING FOR")
+	f.waitText = Skin.Text(f, 14, Skin.c.slime, "RIGHT")
+	f.waitText:SetPoint("TOPRIGHT", f, "TOPLEFT", W - 60, -841)
+
+	-- The headlines, clipped to the space between; scrolled where the
+	-- client can clip, still and cut short where it cannot.
+	local clip = CreateFrame("Frame", nil, f)
+	clip:SetHeight(24)
+	clip:SetPoint("LEFT", f, "TOPLEFT", 60 + (label:GetStringWidth() or 150) + 18, -840)
+	f.clip = clip
+	f.clips = clip.SetClipsChildren and pcall(clip.SetClipsChildren, clip, true) or false
+	f.news = Skin.Text(clip, 14, Skin.c.bone)
+	f.news:SetPoint("LEFT", clip, "LEFT", 0, 0)
+	if f.news.SetWordWrap then f.news:SetWordWrap(false) end
+	f.scroll = 0
+	clip:SetScript("OnUpdate", function(self, elapsed)
+		if not f.loop or f.loop <= 0 then return end
+		f.scroll = (f.scroll + 28 * (elapsed or 0)) % f.loop
+		f.news:SetPoint("LEFT", self, "LEFT", -f.scroll, 0)
+	end)
+end
+
 function Rack:Build()
 	if self.frame then return self.frame end
 
-	local f = Skin.Panel(host(), "BackIssuesRack")
+	local f = CreateFrame("Frame", "BackIssuesRack", host())
+	f:SetSize(W, H)
+	f:SetScale(fitScale())
 	f:SetFrameStrata("DIALOG")
 	f:SetClampedToScreen(true)
-	f:SetSize(PAD * 2 + COLS * CELL + (COLS - 1) * GAP,
-		PAD * 2 + TOP_H + ROWS * (CELL + CAPTION) + (ROWS - 1) * GAP + BAR_H)
 	f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
 	f:EnableMouse(true)
 	f:SetMovable(true)
@@ -98,51 +468,21 @@ function Rack:Build()
 	f:Hide()
 	tinsert(UISpecialFrames, "BackIssuesRack")
 
-	f.title = Skin.Text(f, 12, Skin.c.text)
-	f.title:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -PAD)
-	f.title:SetText("BACK ISSUES")
-
-	f.close = Skin.Button(f, "x", 22, 20)
-	f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD, -PAD + 4)
-	f.close:SetScript("OnClick", function() Rack:Close() end)
-
-	f.sub = Skin.Text(f, 11, Skin.c.dim)
-	f.sub:SetPoint("LEFT", f.title, "RIGHT", 10, 0)
-	f.sub:SetPoint("RIGHT", f.close, "LEFT", -10, 0)
-	if f.sub.SetWordWrap then f.sub:SetWordWrap(false) end
-	f.sub:SetText(TAGLINE)
-
-	for i = 1, COLS * ROWS do
-		local cell = buildCell(f, i)
-		local col = (i - 1) % COLS
-		local row = math.floor((i - 1) / COLS)
-		cell:SetPoint("TOPLEFT", f, "TOPLEFT",
-			PAD + col * (CELL + GAP),
-			-(PAD + TOP_H + row * (CELL + CAPTION + GAP)))
-		self.cells[i] = cell
-	end
-
-	f.empty = Skin.Text(f, 13, Skin.c.dim, "CENTER")
-	f.empty:SetPoint("CENTER")
-	f.empty:SetText("The rack is empty. Somebody has taken them all home.")
-
-	f.prev = Skin.Button(f, "<", 34, 22)
-	f.prev:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", PAD, PAD)
-	f.prev:SetScript("OnClick", function() Rack:Page(-1) end)
-
-	f.count = Skin.Text(f, 11, Skin.c.dim, "CENTER")
-	f.count:SetPoint("LEFT", f.prev, "RIGHT", 6, 0)
-	f.count:SetWidth(150)
-
-	f.next = Skin.Button(f, ">", 34, 22)
-	f.next:SetPoint("LEFT", f.count, "RIGHT", 6, 0)
-	f.next:SetScript("OnClick", function() Rack:Page(1) end)
-
-	f.resume = Skin.Button(f, "Carry on where I left off", 170, 22)
-	f.resume:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -PAD, PAD)
-	f.resume:SetScript("OnClick", function() Rack:Resume() end)
+	-- The room: three flat bands until the painted backdrop exists.
+	f.backdrop = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+	f.backdrop:SetAllPoints(f)
+	f.backdrop:SetColorTexture(rgb(Skin.c.ground))
+	solid(f, Skin.c.panel, 0, 150, W, 650, "BACKGROUND", -7)
+	solid(f, Skin.c.line, 0, 150, W, 1, "BACKGROUND", -6)
+	solid(f, Skin.c.line, 0, 799, W, 1, "BACKGROUND", -6)
+	solid(f, Skin.c.shadow, 0, 800, W, 80, "BACKGROUND", -7)
+	solid(f, Skin.c.line, 0, 800, W, 1, "BACKGROUND", -6)
+	Skin.Edge(f, Skin.c.line)
 
 	self.frame = f
+	buildHeader(f)
+	buildPile(f)
+	buildTicker(f)
 	return f
 end
 
@@ -151,41 +491,75 @@ function Rack:Refresh()
 	if not f or not f:IsShown() then return end
 
 	local items = B.Registry:Items()
-	local per = COLS * ROWS
-	if self.first > #items then self.first = 1 end
+	local hero, rest = self:Arrange(items)
+	self.hero, self.rest = hero, rest
+	local per = #SCATTER
+	if self.first > #rest then self.first = 1 end
 
-	for i = 1, per do
-		local cell = self.cells[i]
-		local item = items[self.first + i - 1]
-		cell.item = item
-		if item then
-			local cover = coverOf(item)
-			if cover then
-				cell.cover:SetTexture(cover)
-				cell.cover:Show()
-				cell.plain:SetText("")
-			else
-				cell.cover:Hide()
-				cell.plain:SetText(item.title)
-			end
-			cell.title:SetText(item.title)
-			cell.state:SetText(stateOf(item))
-			cell.donor:SetText(item.donor and ("Left by " .. item.donor) or "")
-			cell:Show()
-		else
-			cell:Hide()
-		end
+	fillCard(f.hero, hero)
+	for i, card in ipairs(self.slots) do
+		fillCard(card, rest[self.first + i - 1])
+	end
+	f.read:SetShown(hero ~= nil)
+	f.resume:SetShown(hero ~= nil)
+	f.empty:SetShown(hero == nil)
+
+	f.more:SetShown(#rest > per)
+	if #rest > per then
+		local pages = math.ceil(#rest / per)
+		local page = math.floor((self.first - 1) / per) + 1
+		f.more.text:SetText(string.format("MORE ON THE PILE  %d OF %d", page, pages))
+		f.more.prev:SetAlpha(page > 1 and 1 or 0.3)
+		f.more.next:SetAlpha(page < pages and 1 or 0.3)
 	end
 
-	f.empty:SetShown(#items == 0)
-	f.count:SetText(#items .. (#items == 1 and " magazine" or " magazines"))
-	f.prev:SetAlpha(self.first > 1 and 1 or 0.3)
-	f.next:SetAlpha(self.first + per <= #items and 1 or 0.3)
+	-- The LED board: you, and somebody a few tickets ahead.
+	local you = (B.Receptionist and B.Receptionist.ticketNumber) or 47
+	f.you:SetText(string.format("%03d", you))
+	f.serving:SetText(string.format("%03d", math.max(1, you - (self.ahead or 6))))
+
+	self:RefreshTicker()
+end
+
+function Rack:RefreshTicker()
+	local f = self.frame
+	if not f then return end
+
+	local wait = B.Receptionist and B.Receptionist:Label()
+	f.waitHead:SetShown(wait ~= nil)
+	f.waitText:SetShown(wait ~= nil)
+	f.waitText:SetText(wait or "")
+	local right = W - 60
+	if wait then
+		right = right - math.max(f.waitText:GetStringWidth() or 0, f.waitHead:GetStringWidth() or 0) - 18
+	end
+	local left = 60 + (f.tickerLabel:GetStringWidth() or 150) + 18
+	f.clip:SetWidth(math.max(40, right - left))
+
+	local heads = {}
+	local items = B.Registry:Items()
+	for i = 1, math.min(#items, 12) do heads[#heads + 1] = headlineOf(items[i]):upper() end
+	local one = table.concat(heads, " /// ")
+	if one == "" then
+		f.news:SetText("")
+		f.loop = nil
+		return
+	end
+	f.news:SetText(one .. " /// ")
+	local width = f.news:GetStringWidth() or 0
+	if f.clips and width > (f.clip:GetWidth() or 0) then
+		f.loop = width
+		f.news:SetText(one .. " /// " .. one .. " /// ")
+	else
+		f.loop = nil
+		f.news:SetText(one)
+		f.news:SetPoint("LEFT", f.clip, "LEFT", 0, 0)
+	end
 end
 
 function Rack:Page(by)
-	local per = COLS * ROWS
-	local count = #B.Registry:Items()
+	local per = #SCATTER
+	local count = #(self.rest or {})
 	local want = self.first + by * per
 	if want < 1 or want > count then return end
 	self.first = want
@@ -207,6 +581,8 @@ end
 
 function Rack:Open()
 	local f = self:Build()
+	f:SetScale(fitScale())
+	self.ahead = math.random(3, 9)
 	f:Show()
 	f:Raise()
 	self:Refresh()
@@ -225,6 +601,7 @@ function Rack:Toggle()
 end
 
 B:Listen("ITEMS", function() Rack:Refresh() end)
+B:Listen("WAIT", function() if Rack:IsOpen() then Rack:RefreshTicker() end end)
 B:Listen("HOST", function()
 	if Rack.frame then Rack.frame:SetParent(host()) end
 end)
