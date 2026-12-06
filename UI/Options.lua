@@ -199,7 +199,7 @@ function Options:Build()
 
 	local notices = Skin.Text(f, 12, Skin.c.muted)
 	notices:SetPoint("TOPLEFT", PAD, -y)
-	notices:SetText("She notices you waiting when you are:")
+	notices:SetText("Keep an eye out when you're:")
 	y = y + 24
 	for _, w in ipairs({
 		{ "battleground", "in a battleground queue" },
