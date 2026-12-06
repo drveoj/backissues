@@ -47,6 +47,24 @@ local Skin = {
 }
 B.Skin = Skin
 
+-- LOAD THE CHROME FONTS NOW, not when the rack first opens. A text set in
+-- the moment its font file first loads can stay blank while the client says
+-- it is drawn (seen on Forever, December 2026: a different few texts blank
+-- each first session, all there after a /reload). A hidden string per font,
+-- set as the addon loads, has them ready long before anything is shown.
+do
+	local warm = CreateFrame("Frame", nil, UIParent)
+	warm:SetSize(1, 1)
+	warm:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -100, 100)
+	warm:SetAlpha(0)
+	for _, path in ipairs({ Skin.FONT, Skin.TITLE, Skin.MARKER }) do
+		local fs = warm:CreateFontString(nil, "OVERLAY")
+		fs:SetFont(path, 14, "")
+		fs:SetText("Back Issues HRRNNGH 0123456789")
+	end
+	Skin.warm = warm
+end
+
 function Skin.Fill(frame, color, layer, alpha)
 	local t = frame:CreateTexture(nil, layer or "BACKGROUND")
 	t:SetAllPoints(frame)

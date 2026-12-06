@@ -598,6 +598,21 @@ function Rack:Resume()
 	if items[1] then return B.Reader:Open(items[1]) end
 end
 
+-- Sets every text on the rack again, unchanged. Backstop for the fonts'
+-- first load (see Skin.lua): a text that came out blank then draws now.
+local function retext(frame)
+	for _, r in ipairs({ frame:GetRegions() }) do
+		if r.GetObjectType and r:GetObjectType() == "FontString" then
+			local text = r:GetText()
+			if text and text ~= "" then
+				r:SetText("")
+				r:SetText(text)
+			end
+		end
+	end
+	for _, child in ipairs({ frame:GetChildren() }) do retext(child) end
+end
+
 function Rack:Open()
 	local f = self:Build()
 	f:SetScale(fitScale())
@@ -605,6 +620,10 @@ function Rack:Open()
 	f:Show()
 	f:Raise()
 	self:Refresh()
+	if not self.retexted and C_Timer and C_Timer.After then
+		self.retexted = true
+		C_Timer.After(0.2, function() retext(f) end)
+	end
 end
 
 function Rack:Close()
