@@ -461,7 +461,7 @@ local function buildPile(f)
 		if GameTooltip then
 			GameTooltip:SetOwner(self, "ANCHOR_TOP")
 			GameTooltip:SetText("The receptionist")
-			GameTooltip:AddLine("Sizes, waits, the notice and the minimap button.", 1, 1, 1, true)
+			GameTooltip:AddLine("Sizes, when she offers a magazine, the notice and the minimap button.", 1, 1, 1, true)
 			GameTooltip:Show()
 		end
 	end)
