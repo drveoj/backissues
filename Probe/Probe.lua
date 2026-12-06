@@ -23,6 +23,8 @@
 	                           whether the client says it is drawn
 	    /bi probe swatch       ten numbered ways of putting dark text on a light box,
 	                           to see which ones the client draws
+	    /bi probe retext       with the rack open: set every text on it again, moving
+	                           nothing, to see whether missing ones come back
 	    /bi probe clear
 
 	1 compares, for every pre-broken line of every contract-2 page installed,
@@ -481,6 +483,29 @@ function Probe:Strings()
 	B:Print(#out .. " texts on the rack, " .. blank .. " set but not drawn; /reload to write them")
 end
 
+-- Sets every text on the open rack again, unchanged. If the missing ones
+-- then show, they were set but never redrawn; if not, something blocks them.
+function Probe:Retext()
+	local rack = B.Rack and B.Rack.frame
+	if not rack or not rack:IsShown() then return B:Print("open the rack first: /bi") end
+	local n = 0
+	local function walk(frame)
+		for _, r in ipairs({ frame:GetRegions() }) do
+			if r.GetObjectType and r:GetObjectType() == "FontString" then
+				local text = r:GetText()
+				if text and text ~= "" then
+					r:SetText("")
+					r:SetText(text)
+					n = n + 1
+				end
+			end
+		end
+		for _, child in ipairs({ frame:GetChildren() }) do walk(child) end
+	end
+	walk(rack)
+	B:Print(n .. " texts set again")
+end
+
 -- Ten ways to put dark text on a light box, numbered, side by side. On the
 -- rack, READ IT, the scrap and the placard draw their fill but not their
 -- text, while the tab, built much the same way, shows both. Whichever of
@@ -615,6 +640,8 @@ function Probe:Run(arg)
 		self:Nudge(rest)
 	elseif cmd == "strings" then
 		self:Strings()
+	elseif cmd == "retext" then
+		self:Retext()
 	elseif cmd == "swatch" then
 		self:Swatch()
 	elseif cmd == "rack" then
