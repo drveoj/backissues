@@ -83,7 +83,25 @@ local mb = BackIssuesMinimapButton
 assert(mb and mb:IsShown(), "minimap button")
 mb:GetScript("OnClick")(mb, "LeftButton"); assert(B.Rack:IsOpen(), "launcher opens the rack")
 mb:GetScript("OnClick")(mb, "LeftButton"); assert(not B.Rack:IsOpen(), "launcher closes the rack")
-mb:GetScript("OnClick")(mb, "RightButton")
+mb:GetScript("OnClick")(mb, "RightButton"); assert(B.Options:IsOpen(), "right-click opens options")
+-- options: every control writes the saved variables
+local O = B.Options
+local reader, rack = O.controls[1], O.controls[2]
+reader.slider:GetScript("OnValueChanged")(reader.slider, 0.5501)
+assert(math.abs(BackIssuesDB.readerScale - 0.55) < 1e-6, "reader scale " .. BackIssuesDB.readerScale)
+assert(reader.value:GetText() == "55%")
+rack.slider:GetScript("OnValueChanged")(rack.slider, 0.8); assert(BackIssuesDB.rackScale == 0.8)
+rack.slider:GetScript("OnMouseWheel")(rack.slider, 1)
+local offer, afk, mini = O.controls[3], O.controls[7], O.controls[8]
+offer:GetScript("OnClick")(offer); assert(BackIssuesDB.prompt == false)
+offer:GetScript("OnClick")(offer); assert(BackIssuesDB.prompt == true)
+afk:GetScript("OnClick")(afk); assert(BackIssuesDB.waits.afk == true)
+afk:GetScript("OnClick")(afk); assert(BackIssuesDB.waits.afk == false)
+mini:GetScript("OnClick")(mini); assert(BackIssuesDB.minimap.hide and not mb:IsShown())
+mini:GetScript("OnClick")(mini); assert(not BackIssuesDB.minimap.hide and mb:IsShown())
+BackIssuesDB.rackScale = nil; BackIssuesDB.readerScale = 0.7
+SlashCmdList.BACKISSUES("options"); assert(not O:IsOpen())
+SlashCmdList.BACKISSUES("options"); assert(O:IsOpen()); O:Close()
 mb:GetScript("OnEnter")(mb); mb:GetScript("OnLeave")(mb)
 mb:GetScript("OnDragStart")(mb); mb:GetScript("OnUpdate")(mb, 0.1); mb:GetScript("OnDragStop")(mb)
 SlashCmdList.BACKISSUES("minimap"); assert(not mb:IsShown() and BackIssuesDB.minimap.hide)

@@ -142,6 +142,22 @@ function Skin.Button(parent, label, w, h, style, size)
 	return b
 end
 
+--- Sets every text in `frame` and its children again, unchanged. Backstop
+--  for the fonts' first load (the warm-up above): a text that came out
+--  blank then draws now. Windows call it once, shortly after first showing.
+function Skin.Retext(frame)
+	for _, r in ipairs({ frame:GetRegions() }) do
+		if r.GetObjectType and r:GetObjectType() == "FontString" then
+			local text = r:GetText()
+			if text and text ~= "" then
+				r:SetText("")
+				r:SetText(text)
+			end
+		end
+	end
+	for _, child in ipairs({ frame:GetChildren() }) do Skin.Retext(child) end
+end
+
 --- The LED ticket chip: "Now serving 041".
 function Skin.Ticket(parent, number)
 	local f = CreateFrame("Frame", nil, parent)

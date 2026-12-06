@@ -19,6 +19,7 @@ UI\Reader.lua
 UI\Rack.lua
 UI\Receptionist.lua
 UI\Launcher.lua
+UI\Options.lua
 
 # Interim: picks gossip items out of Lattice's IFEC packs until Lattice
 # forwards them itself. See docs/LATTICE-HANDOVER.md.

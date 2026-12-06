@@ -17,3 +17,4 @@ Scaffold. Not tested in the game yet.
 - The rack's backdrop: painted planks in slime green and purple (`docs/art/waiting-room-table.png`), a 2048 texture so it stays sharp at 4K.
 - Logo: a bitten magazine that bites back (`docs/art/logo.png`). It is the addon list icon and the launcher's.
 - Launcher: a minimap button. Click for the rack, right-click for options, drag it round the rim; `/bi minimap` hides it. Offered to LibDataBroker bars too when that library is loaded.
+- Options ("the paperwork"): page size, rack size, the offer of a seat, which waits the receptionist notices, moving the notice, and the minimap button. Right-click the launcher, `/bi options`, or the button on the game's AddOns settings page.

@@ -2,6 +2,7 @@
 	Back Issues :: slash commands
 
 	    /bi               open or close the rack
+	    /bi options       open or close the paperwork (the options form)
 	    /bi seat          pretend a wait has started
 	    /bi called        pretend you have been called
 	    /bi toast         show the notice to drag it somewhere; /bi toast reset
@@ -44,6 +45,9 @@ SlashCmdList.BACKISSUES = function(msg)
 		B.Reader:Size()
 		if B.Reader:IsOpen() then B.Reader:Paint() end
 
+	elseif cmd == "options" or cmd == "config" then
+		B.Options:Toggle()
+
 	elseif cmd == "minimap" then
 		B.Launcher:SetHidden(not B.db.minimap.hide)
 		B:Print("the minimap button is now", B.db.minimap.hide and "hidden" or "shown")
@@ -66,6 +70,6 @@ SlashCmdList.BACKISSUES = function(msg)
 		if B.Probe then B.Probe:Run(rest) else B:Print("the probe is not loaded") end
 
 	else
-		B:Print("/bi, /bi seat, /bi called, /bi toast [reset], /bi scale <n>, /bi prompt, /bi minimap, /bi packs, /bi probe")
+		B:Print("/bi, /bi options, /bi seat, /bi called, /bi toast [reset], /bi scale <n>, /bi prompt, /bi minimap, /bi packs, /bi probe")
 	end
 end
