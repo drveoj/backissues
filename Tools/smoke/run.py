@@ -115,6 +115,20 @@ BG[1] = "confirm"; FIRE("UPDATE_BATTLEFIELD_STATUS")
 print("after pop: reader open", B.Reader:IsOpen(), "| toast", BackIssuesToast.head:GetText(), "|", BackIssuesToast.body:GetText())
 BG[1] = nil; FIRE("UPDATE_BATTLEFIELD_STATUS")
 B.Reader:Open(items[1]); FIRE("PLAYER_REGEN_DISABLED"); print("after combat: reader open", B.Reader:IsOpen())
+-- death: a resurrection offered closes the magazine but the wait goes on
+DEAD = true; FIRE("PLAYER_DEAD"); assert(B.Receptionist.active.dead, "dead wait")
+B.Reader:Open(items[1]); FIRE("RESURRECT_REQUEST", "Thrazzik")
+assert(not B.Reader:IsOpen() and B.Receptionist.active.dead, "nudged, still dead")
+assert(BackIssuesToast.body:GetText():find("Thrazzik is offering to raise you"), BackIssuesToast.body:GetText())
+FIRE("RESURRECT_REQUEST", "Thrazzik")   -- nothing open: nothing to say
+DEAD = false; FIRE("PLAYER_ALIVE"); assert(not B.Receptionist.active.dead, "alive again")
+-- a summons, and a death carried over a /reload
+B.Rack:Open(); FIRE("CONFIRM_SUMMON"); assert(not B.Rack:IsOpen(), "summons closes the rack")
+B.Receptionist.active = {}; DEAD = true; FIRE("PLAYER_ENTERING_WORLD")
+assert(B.Receptionist.active.dead, "death picked up after a reload")
+DEAD = false; FIRE("PLAYER_ENTERING_WORLD"); assert(not B.Receptionist.active.dead)
+BG[1] = "queued"; FIRE("PLAYER_ENTERING_WORLD"); assert(B.Receptionist.active.battleground, "queue picked up")
+BG[1] = nil; FIRE("PLAYER_ENTERING_WORLD"); assert(not B.Receptionist.active.battleground)
 SlashCmdList.BACKISSUES("seat"); SlashCmdList.BACKISSUES("called"); SlashCmdList.BACKISSUES("toast"); SlashCmdList.BACKISSUES("toast reset")
 -- legacy: a Lattice-style pack registering after us
 AetherUI_IFEC = { Register = function(m) LATTICE_SAW = m.packId end }

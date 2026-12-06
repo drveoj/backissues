@@ -7,10 +7,18 @@
 	Each wait is a named detector that calls Begin and End. Which ones are on
 	is B.db.waits. Flight paths are not here: those are IFEC's.
 
-	UNPROVEN ON BOTH CLIENTS. The events below are the Classic Era ones as
-	documented; `/bi probe events on` logs what actually fires so they can be
-	checked on Era and Forever before anyone relies on them. A detector whose
-	event does not exist on a client simply never fires.
+	WHAT IS KNOWN ON FOREVER (December 2026; see docs/PLAN.md, phase 1):
+	    seen firing     PLAYER_DEAD, PLAYER_ALIVE, PLAYER_UNGHOST,
+	                    RESURRECT_REQUEST (Tintean), GROUP_ROSTER_UPDATE
+	    registers       every event below; UPDATE_BATTLEFIELD_STATUS is used
+	                    by Skald on 16001 but not yet seen here
+	    unseen          CONFIRM_SUMMON
+	`/bi probe events on` logs what fires. A detector whose event the client
+	lacks never fires; nothing breaks.
+
+	Two kinds of being called: End(kind, true) when the wait is over (the
+	queue popped, you are alive), and Nudge() when you are wanted but the
+	wait goes on (a resurrection offered, a summons).
 
 	COMBAT ALWAYS CLOSES THE MAGAZINE, whatever is switched on.
 ----------------------------------------------------------------------------]]
@@ -182,6 +190,18 @@ function Receptionist:End(kind, called, reason)
 	end
 end
 
+--- You are wanted, but the wait goes on: a resurrection offered, a summons.
+--  If the magazine or the rack is open, put it away and say why; the game's
+--  own popup asks the question. Whatever waits are switched on, because a
+--  popup hidden behind a magazine is missed.
+function Receptionist:Nudge(reason)
+	if not (B.Reader:IsOpen() or B.Rack:IsOpen()) then return end
+	local title, page = B.Reader:Place()
+	B.Reader:Close()
+	B.Rack:Close()
+	self:Call(reason, title, page)
+end
+
 -- Battleground queue.
 local function battlefield()
 	if not GetBattlefieldStatus then return end
@@ -214,6 +234,17 @@ B:On("PLAYER_DEAD", dead)
 B:On("PLAYER_ALIVE", dead)
 B:On("PLAYER_UNGHOST", dead)
 
+-- Someone offers to raise you. Seen firing on Forever by Tintean, with the
+-- offerer's name. Declining keeps you dead, so the wait is not over.
+B:On("RESURRECT_REQUEST", function(name)
+	Receptionist:Nudge((name and name ~= "" and name or "Someone") .. " is offering to raise you")
+end)
+
+-- A warlock's summons, or a meeting stone's. Not yet seen firing on Forever.
+B:On("CONFIRM_SUMMON", function()
+	Receptionist:Nudge("A summons is waiting")
+end)
+
 -- In a group that has not gone anywhere yet. Loose on purpose and off by
 -- default: "grouped, outside an instance" is also just questing with a friend.
 local function group()
@@ -226,7 +257,14 @@ local function group()
 	end
 end
 B:On("GROUP_ROSTER_UPDATE", group)
-B:On("PLAYER_ENTERING_WORLD", group)
+
+-- After a login, a /reload or a loading screen, ask afresh: a queue or a
+-- death from before it is still a wait, and nothing else will say so.
+B:On("PLAYER_ENTERING_WORLD", function()
+	battlefield()
+	dead()
+	group()
+end)
 B:On("READY_CHECK", function()
 	Receptionist:End("group", true, "Ready check")
 end)

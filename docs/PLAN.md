@@ -50,7 +50,11 @@ flight path. Back Issues owns the others.
    options. Release standalone. The rack is built and seen in the game with
    its painted backdrop (6 December). The launcher and the options form
    are built, not yet seen in the game.
-4. **Receptionist.** Detectors rebuilt on whatever phase 1 proved.
+4. **Receptionist.** Detectors rebuilt on whatever phase 1 proved. Done in
+   code, 6 December: a resurrection offer or a summons puts the magazine
+   away without ending the wait, and a login or `/reload` picks up a queue
+   or a death already under way. Awaiting play: a battleground queue and a
+   summons have not been seen firing on Forever.
 5. **Lattice integration.** See `LATTICE-HANDOVER.md`. Done by the Lattice
    session, from instructions written once this addon's API is fixed.
 6. **Factory.** In `BackIssues-Press`. Bible and two format kits first, then
