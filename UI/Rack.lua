@@ -54,6 +54,20 @@ local function at(region, parent, x, y, w, h)
 	if w and h then region:SetSize(w, h) elseif w then region:SetWidth(w) end
 end
 
+-- Rotated edges are smoothed the way Lattice smooths its circles: shapes are
+-- textures whose own alpha falls away at the edge, tinted by vertex colour,
+-- so the GPU's filtering softens the edge. A flat colour quad turned by a few
+-- degrees has a stair-stepped edge. EDGE is a white square with a clear
+-- outermost texel; SOFT falls off over its outer ~6% (shadows and glows).
+local TEX = [[Interface\AddOns\BackIssues\Media\Textures\]]
+local EDGE, SOFT = TEX .. "edge", TEX .. "soft"
+
+local function shape(t, path, col, a)
+	t:SetTexture(path)
+	t:SetVertexColor(col[1], col[2], col[3], a or 1)
+	return t
+end
+
 local function solid(parent, col, x, y, w, h, layer, sub)
 	local t = parent:CreateTexture(nil, layer or "BACKGROUND", nil, sub)
 	t:SetColorTexture(rgb(col))
@@ -160,30 +174,23 @@ local function buildCard(parent, spec)
 		return t
 	end
 
-	-- A soft drop shadow: offset down, a little larger.
-	b.shadow = part("BACKGROUND", -8)
-	b.shadow:SetColorTexture(0, 0, 0, 0.45)
-	b.shadow:SetPoint("TOPLEFT", b, "TOPLEFT", -4, -6)
-	b.shadow:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 4, -16)
+	-- A soft drop shadow, 14 down, as the mockup's.
+	b.shadow = shape(part("BACKGROUND", -8), SOFT, { 0, 0, 0 }, 0.7)
+	b.shadow:SetPoint("TOPLEFT", b, "TOPLEFT", -20, 20 - 14)
+	b.shadow:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 20, -20 - 14)
 
-	-- The slime glow, in rings, and the 3 px outline. Shown when lit.
-	b.glow = {}
-	for i, ring in ipairs({ { 18, 0.05 }, { 11, 0.09 }, { 6, 0.16 } }) do
-		local g = part("BACKGROUND", -7 + i)
-		g:SetColorTexture(rgb(Skin.c.slime, ring[2]))
-		inset(g, b, ring[1])
-		b.glow[i] = g
-	end
-	b.outline = part("BORDER")
-	b.outline:SetColorTexture(rgb(Skin.c.slime))
-	inset(b.outline, b, 3)
+	-- The slime glow and the 3 px outline. Shown when lit.
+	b.glow = { shape(part("BACKGROUND", -6), SOFT, Skin.c.slime, 0.45) }
+	inset(b.glow[1], b, 24)
+	b.outline = shape(part("BORDER"), EDGE, Skin.c.slime)
+	inset(b.outline, b, 4)
 
-	b.paper = part("ARTWORK", -1)
-	b.paper:SetColorTexture(rgb(Skin.c.bone))
-	inset(b.paper, b, 0)
+	b.paper = shape(part("ARTWORK", -1), EDGE, Skin.c.bone)
+	inset(b.paper, b, 1)
 
+	-- The press gives the cover a clear border texel too (see press.py).
 	b.cover = part("ARTWORK", 1)
-	inset(b.cover, b, 0)
+	inset(b.cover, b, 1)
 
 	-- No texture to draw: the title on the paper.
 	b.plain = Skin.Text(b, 16, Skin.c.ink, "CENTER")
@@ -287,14 +294,12 @@ local function buildScrap(parent, x, y, w, h, deg, col)
 	f.rad = cssAngle(deg)
 	f.w, f.h = w, h
 
-	f.shadow = f:CreateTexture(nil, "BACKGROUND", nil, -2)
-	f.shadow:SetColorTexture(0, 0, 0, 0.45)
-	f.shadow:SetSize(w + 6, h + 8)
-	onScrap(f, f.shadow, 0, 6, f.rad)
+	f.shadow = shape(f:CreateTexture(nil, "BACKGROUND", nil, -2), SOFT, { 0, 0, 0 }, 0.6)
+	f.shadow:SetSize(w + 30, h + 30)
+	onScrap(f, f.shadow, 0, 7, f.rad)
 
-	f.fill = f:CreateTexture(nil, "BACKGROUND")
-	f.fill:SetColorTexture(rgb(col))
-	f.fill:SetSize(w, h)
+	f.fill = shape(f:CreateTexture(nil, "BACKGROUND"), EDGE, col)
+	f.fill:SetSize(w + 2, h + 2)
 	onScrap(f, f.fill, 0, 0, f.rad)
 	return f
 end
@@ -375,9 +380,8 @@ local function buildPile(f)
 	tab.text:SetText("TOP OF THE PILE")
 	local tw = (tab.text:GetStringWidth() or 100) + 18
 	at(tab, f, 70, 152, tw, 21)
-	tab.fill = tab:CreateTexture(nil, "BACKGROUND")
-	tab.fill:SetColorTexture(rgb(Skin.c.slime))
-	tab.fill:SetSize(tw, 21)
+	tab.fill = shape(tab:CreateTexture(nil, "BACKGROUND"), EDGE, Skin.c.slime)
+	tab.fill:SetSize(tw + 2, 23)
 	onScrap(tab, tab.fill, 0, 0, cssAngle(HERO.deg))
 	onScrap(tab, tab.text, 0, 0, cssAngle(HERO.deg))
 

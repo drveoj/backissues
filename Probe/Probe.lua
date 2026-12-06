@@ -19,6 +19,8 @@
 	                           with the overlay on); no fraction clears it
 	    /bi probe rack         put six stand-in issues on the table (until /reload),
 	                           so the rack's layout and paging can be judged
+	    /bi probe strings      with the rack open: every text on it, where it is and
+	                           whether the client says it is drawn
 	    /bi probe clear
 
 	1 compares, for every pre-broken line of every contract-2 page installed,
@@ -439,6 +441,44 @@ function Probe:Rack()
 	B:Print("six stand-ins on the table; /reload takes them away")
 end
 
+-- Every FontString on the rack, for text that is set but does not show.
+function Probe:Strings()
+	local rack = B.Rack and B.Rack.frame
+	if not rack or not rack:IsShown() then return B:Print("open the rack first: /bi") end
+	local left, top = rack:GetLeft() or 0, rack:GetTop() or 0
+	local out, blank = {}, 0
+	local function walk(frame, path)
+		for _, r in ipairs({ frame:GetRegions() }) do
+			if r.GetObjectType and r:GetObjectType() == "FontString" then
+				local font, size = r:GetFont()
+				local cr, cg, cb, ca = r:GetTextColor()
+				local layer, sub = r:GetDrawLayer()
+				local row = {
+					path = path, text = r:GetText(),
+					shown = r:IsShown(), visible = r:IsVisible(),
+					font = font, size = size,
+					color = string.format("%.2f %.2f %.2f %.2f", cr or -1, cg or -1, cb or -1, ca or -1),
+					alpha = r:GetAlpha(), shadow = r.GetShadowOffset and select(1, r:GetShadowOffset()) or nil,
+					stringW = r:GetStringWidth(), w = r:GetWidth(), h = r:GetHeight(),
+					x = r:GetLeft() and (r:GetLeft() - left) or nil,
+					y = r:GetTop() and (top - r:GetTop()) or nil,
+					layer = layer, sub = sub,
+					level = frame:GetFrameLevel(), frameAlpha = frame:GetEffectiveAlpha(),
+					rotation = r.GetRotation and r:GetRotation() or nil,
+				}
+				out[#out + 1] = row
+				if row.text and row.text ~= "" and (not row.visible or (row.stringW or 0) <= 0) then
+					blank = blank + 1
+				end
+			end
+		end
+		for i, child in ipairs({ frame:GetChildren() }) do walk(child, path .. "/" .. i) end
+	end
+	walk(rack, "rack")
+	store().strings = out
+	B:Print(#out .. " texts on the rack, " .. blank .. " set but not drawn; /reload to write them")
+end
+
 -- ---------------------------------------------------------------------------
 
 function Probe:Run(arg)
@@ -457,6 +497,8 @@ function Probe:Run(arg)
 		self:Overlay()
 	elseif cmd == "nudge" then
 		self:Nudge(rest)
+	elseif cmd == "strings" then
+		self:Strings()
 	elseif cmd == "rack" then
 		self:Rack()
 	elseif cmd == "clear" then
