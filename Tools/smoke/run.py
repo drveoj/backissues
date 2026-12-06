@@ -5,7 +5,7 @@
 
 Catches what reading cannot: nil field access, files loading in the wrong
 order, a handler that errors. It proves nothing about how anything LOOKS, and
-the mock's text widths are invented, so the probe numbers it prints mean nothing.
+the mock's text widths are invented, so any width it prints means nothing.
 """
 import os, sys
 try:
@@ -46,24 +46,27 @@ local shown = 0 for _, fs in ipairs(B.Reader.pool) do if fs:IsShown() then shown
 print("live lines painted", shown, "| first:", B.Reader.pool[1]:GetText(), "| wrap:", B.Reader.pool[6]:GetText())
 B.Reader:SetZoomed(true); B.Reader:Turn(1); B.Reader:Turn(-1)
 print("progress", BackIssuesDB.progress[items[1].key].page, BackIssuesDB.progress[items[1].key].done)
-SlashCmdList.BACKISSUES("scale 0.8"); SlashCmdList.BACKISSUES("packs"); SlashCmdList.BACKISSUES("probe")
-SlashCmdList.BACKISSUES("probe events on"); FIRE("PLAYER_DEAD"); SlashCmdList.BACKISSUES("probe events off")
--- probe: overlay and nudge on an open page, and the event log surviving a login
-B.Reader:Open(items[1])
-local y0 = select(5, B.Reader.pool[4]:GetPoint())
-SlashCmdList.BACKISSUES("probe overlay"); SlashCmdList.BACKISSUES("probe nudge head 0.25")
-local y1 = select(5, B.Reader.pool[4]:GetPoint())
-print("nudge moved head line by", y0 and y1 and (y1 - y0))
-SlashCmdList.BACKISSUES("probe nudge"); SlashCmdList.BACKISSUES("probe nudge head")
-SlashCmdList.BACKISSUES("probe overlay")
-SlashCmdList.BACKISSUES("probe events on"); FIRE("PLAYER_LOGIN"); assert(BackIssuesDB.probe.eventsOn)
-SlashCmdList.BACKISSUES("probe events off"); assert(not BackIssuesDB.probe.eventsOn)
-SlashCmdList.BACKISSUES("probe clear")
--- rack: hero choice, ticker, hover, paging with the stand-ins
+SlashCmdList.BACKISSUES("scale 0.8"); SlashCmdList.BACKISSUES("packs")
+assert(BackIssuesDB.probe == nil, "old probe data cleared")
+-- rack: hero choice, ticker, hover, paging with six stand-ins
 B.Reader:Close(); SlashCmdList.BACKISSUES("")
 assert(B.Rack:IsOpen() and B.Rack.hero == items[1], "hero is the only issue")
 print("ticker", B.Rack.frame.news:GetText())
-SlashCmdList.BACKISSUES("probe rack")
+local standins = {}
+for _, s in ipairs({
+	{ "rez_me_up", "Rez Me Up!", "GHOST WALK OF SHAME", "Brainda" },
+	{ "what_mount", "What Mount?", "42 SADDLES TESTED", "the 2 o'clock" },
+	{ "explorers", "Explorers' League Quarterly", "THE LONG WALK OF THE MURLOC", "the householder" },
+	{ "questionable", "The Azeroth Journal of Questionable Experiment", "INFORMED CONSENT: IS IT NECESSARY?", "Dr. Veoj" },
+	{ "my_imp", "Take a Hearth, No. 15", "MY IMP TOLD EVERYONE", "the cleaner" },
+	{ "win_gold", "Puzzle Corner", "WIN 500 GOLD", "the cleaner" },
+}) do
+	standins[#standins + 1] = { id = s[1], title = s[2], headline = s[3], donor = s[4],
+		cover = items[1].cover, pages = items[1].pages }
+end
+-- The id sorts before the starter's, so the starter comes last on the table.
+B.Registry:Register({ packId = "BackIssues_StandIns", apiVersion = 2, displayName = "Stand-ins",
+	pile = "standins", fonts = items[1].fonts, items = standins })
 assert(#B.Rack.rest == 6, "six stand-ins beside the hero")
 print("hero now", B.Rack.hero.key, "| slot 1", B.Rack.slots[1].item.title, "|", B.Rack.frame.more.text:GetText())
 local card = B.Rack.slots[1]
@@ -73,8 +76,7 @@ assert(card.t == 0)
 B.Rack:Page(1); assert(B.Rack.slots[1].item.title == "Take a Hearth, No. 15", "paged")
 assert(not B.Rack.slots[3]:IsShown(), "half-full second page")
 B.Rack:Page(1); B.Rack:Page(-1)
-SlashCmdList.BACKISSUES("probe strings"); SlashCmdList.BACKISSUES("probe retext")
-SlashCmdList.BACKISSUES("probe swatch"); SlashCmdList.BACKISSUES("probe swatch")
+B.Skin.Retext(B.Rack.frame)
 B.Rack.frame.clip:GetScript("OnUpdate")(B.Rack.frame.clip, 0.5)
 card:GetScript("OnClick")(card); assert(B.Reader:IsOpen())
 B.Reader:Close()

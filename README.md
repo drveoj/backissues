@@ -24,7 +24,6 @@ about how it looks.
 | `UI/Receptionist.lua` | Notices a wait starting and ending |
 | `Core/Legacy.lua` | Interim: adopts magazines from Lattice's IFEC packs |
 | `Core/Commands.lua` | `/bi` and `/backissues` |
-| `Probe/Probe.lua` | Development probes (remove from the `.toc` before release) |
 | `Starter/` | The bundled issue. **Generated** by the press; do not edit |
 | `Tools/smoke/` | Loads the addon outside the game against a mock |
 | `docs/` | The plan, the contract, and the Lattice handover draft |
@@ -35,12 +34,11 @@ about how it looks.
 2. Log in and type `/bi`. The rack opens with one issue, "Take a Hearth (press test page)".
 3. Open it. The art is a texture; the words are live text with your character's name in the standfirst.
 4. `/bi seat` then `/bi called` shows the two receptionist notices without needing a queue.
-5. `/bi probe` runs the probes. `/reload`, then the results are in
-   `WTF\Account\<account>\SavedVariables\BackIssues.lua` under `probe`.
-6. With the issue open, `/bi probe overlay` draws the browser's box for every
-   line. `/bi probe nudge head 0.15` (any font, any fraction) moves that
-   font's lines down until the text sits in its box; `/bi probe` suggests a
-   starting value per font.
+5. `/bi options`, or right-click the minimap button, for the settings.
+
+The development probe that measured live text in the game was removed in
+December 2026, its work done; it is in the git history (`Probe/Probe.lua`)
+if it is ever needed again.
 
 ## Where content comes from
 

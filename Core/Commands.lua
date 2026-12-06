@@ -10,7 +10,6 @@
 	    /bi prompt        switch the "please take a seat" offer on or off
 	    /bi minimap       show or hide the minimap button
 	    /bi packs         what registered, and what was refused and why
-	    /bi probe ...     development probes; see Probe/Probe.lua
 ----------------------------------------------------------------------------]]
 
 local ADDON, B = ...
@@ -66,10 +65,7 @@ SlashCmdList.BACKISSUES = function(msg)
 			B:Print("refused", f.packId, "-", f.reason)
 		end
 
-	elseif cmd == "probe" then
-		if B.Probe then B.Probe:Run(rest) else B:Print("the probe is not loaded") end
-
 	else
-		B:Print("/bi, /bi options, /bi seat, /bi called, /bi toast [reset], /bi scale <n>, /bi prompt, /bi minimap, /bi packs, /bi probe")
+		B:Print("/bi, /bi options, /bi seat, /bi called, /bi toast [reset], /bi scale <n>, /bi prompt, /bi minimap, /bi packs")
 	end
 end

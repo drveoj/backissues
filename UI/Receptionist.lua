@@ -13,8 +13,8 @@
 	    registers       every event below; UPDATE_BATTLEFIELD_STATUS is used
 	                    by Skald on 16001 but not yet seen here
 	    unseen          CONFIRM_SUMMON
-	`/bi probe events on` logs what fires. A detector whose event the client
-	lacks never fires; nothing breaks.
+	Tintean (E:\src\joev\tintean) records what fires. A detector whose
+	event the client lacks never fires; nothing breaks.
 
 	Two kinds of being called: End(kind, true) when the wait is over (the
 	queue popped, you are alive), and Nudge() when you are wanted but the

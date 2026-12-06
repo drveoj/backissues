@@ -28,7 +28,6 @@ local DEFAULTS = {
 	waits = { battleground = true, dead = true, group = false, afk = false },
 	-- The minimap button: where on the rim (degrees, 0 is east), and hidden.
 	minimap = { angle = 215, hide = false },
-	probe = {},
 }
 
 local function fill(into, from)
@@ -100,6 +99,9 @@ end
 B:On("ADDON_LOADED", function(name)
 	if name ~= ADDON then return end
 	BackIssuesDB = fill(BackIssuesDB or {}, DEFAULTS)
+	-- The development probe's results and switches (its overlay, its event
+	-- log), from before it was removed in December 2026.
+	BackIssuesDB.probe = nil
 	B.db = BackIssuesDB
 end)
 

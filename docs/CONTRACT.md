@@ -81,7 +81,7 @@ Either form, mixed freely within an issue:
 
 All coordinates and sizes are in page pixels, from the page's top-left. The reader
 scales them. `w` and `h` on a pre-broken line are what the browser measured;
-the game does not use them for layout, the probe uses them to check fidelity.
+the game does not use them for layout, the development probe (since removed) used them to check fidelity.
 
 ## Tokens
 

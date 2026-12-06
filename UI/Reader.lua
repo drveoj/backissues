@@ -19,7 +19,7 @@ local ADDON, B = ...
 
 local Skin, Tokens = B.Skin, B.Tokens
 
-local Reader = { pool = {}, shrunk = {} }
+local Reader = { pool = {} }
 B.Reader = Reader
 
 local PAGE   = 1024   -- the texture: a page is drawn from its top-left
@@ -272,9 +272,6 @@ function Reader:PaintLines(lines)
 	local pool = self.pool
 	local k = (sheet:GetWidth() or PAGE) / (self:Shape())
 	local fonts = (self.item and self.item.fonts) or {}
-	-- Per-font vertical correction, as a fraction of the font size, set by
-	-- `/bi probe nudge` while phase 1 finds out what each font needs.
-	local nudge = (B.db and B.db.probe and B.db.probe.nudge) or {}
 	local used = 0
 
 	for i, l in ipairs(lines or {}) do
@@ -293,8 +290,7 @@ function Reader:PaintLines(lines)
 		if not fs:GetFont() then fs:SetFont(Skin.FONT, size, "") end
 
 		fs:ClearAllPoints()
-		local dy = (tonumber(nudge[l.font or ""]) or 0) * l.size
-		fs:SetPoint("TOPLEFT", sheet, "TOPLEFT", l.x * k, -(l.y + dy) * k)
+		fs:SetPoint("TOPLEFT", sheet, "TOPLEFT", l.x * k, -l.y * k)
 
 		if l.wrap then
 			-- A box the client wraps itself: used where the text is not known
@@ -316,7 +312,6 @@ function Reader:PaintLines(lines)
 		local c = l.color
 		fs:SetTextColor(c and c[1] or 0, c and c[2] or 0, c and c[3] or 0, 1)
 		fs:SetText(Tokens:Fill(l.text))
-		self.shrunk[i] = nil
 
 		-- THE CLIENT RUNS WIDE: it rounds every character up to a whole screen
 		-- pixel. The press leaves room for that; a pre-broken line that still
@@ -329,14 +324,12 @@ function Reader:PaintLines(lines)
 				fs:SetFont(fonts[l.font or ""] or Skin.FONT, fitted, "")
 				if not fs:GetFont() then fs:SetFont(Skin.FONT, fitted, "") end
 				fs:SetText(Tokens:Fill(l.text))
-				self.shrunk[i] = 1 - fitted / size   -- for the probe
 			end
 		end
 		fs:Show()
 	end
 
 	for i = used + 1, #pool do pool[i]:Hide() end
-	B:Fire("PAINTED", sheet, lines or {}, k)
 end
 
 function Reader:Paint()
