@@ -160,7 +160,21 @@ Each has a working default in `UI/Rack.lua`, which can be changed later.
    page one is the cover. The press bakes it, headlines included, into a
    512 square texture and the rack's cards stretch it back to shape.
 3. **The backdrop art.** Not made yet; the three bands stand in.
-4. **Rotated text.** `FontString:SetRotation` exists on Forever (probe, 5
-   December), so the tab, the scrap and the placard are live text, turned.
-   Whether `Texture:SetRotation` turns the quad (and not only its picture),
-   and which point a FontString turns about, need seeing in the game.
+4. **Rotated text.** Settled in the game, 6 December. The tab, the scrap and
+   the placard are live text, turned with `FontString:SetRotation`, and
+   `Texture:SetRotation` turns the whole quad.
+
+## What making it work in the game taught (6 December)
+
+- **Smooth turned edges** take three things together:
+  - pixel snapping off on every turned region (`SetSnapToPixelGrid(false)`,
+    `SetTexelSnappingBias(0)`), since the default snap undoes the filtering;
+  - shapes drawn from white textures whose alpha fades over about two texels,
+    sized near how big they are drawn (the client builds no mipmaps);
+  - a cover texture whose clear border carries the page's own edge colours,
+    not black.
+
+  Flat colour quads stair-step at any angle.
+- **Custom fonts** are loaded as the addon starts (`Core/Skin.lua`). A text
+  set in the moment its font first loads can stay blank while the client
+  reports it drawn.
