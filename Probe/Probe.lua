@@ -496,6 +496,14 @@ local SWATCH = {
 	"text in a child frame above",
 	"fill in a sibling frame below; text alone",
 	"mid-grey text",
+	-- Round two: 1 to 10 all drew. What the rack's failing texts share is a
+	-- texture in their own frame that reaches outside it (READ IT's glow, the
+	-- scrap's and placard's shadows); the tab and CARRY ON have none.
+	"as 1, plus a flat glow 6 px outside the box",
+	"the real Skin.Button, primary",
+	"as 1, plus the soft shadow 15 px outside",
+	"as 1, plus a glow kept inside the box",
+	"the real Skin.Button, outline (as CARRY ON)",
 }
 
 function Probe:Swatch()
@@ -507,7 +515,7 @@ function Probe:Swatch()
 	local c = Skin.c
 	local panel = CreateFrame("Frame", nil, UIParent)
 	panel:SetFrameStrata("DIALOG")
-	panel:SetSize(5 * 150 + 20, 2 * 90 + 20)
+	panel:SetSize(5 * 150 + 20, 3 * 90 + 20)
 	panel:SetPoint("TOP", UIParent, "TOP", 0, -80)
 	local back = panel:CreateTexture(nil, "BACKGROUND")
 	back:SetAllPoints(panel)
@@ -522,10 +530,29 @@ function Probe:Swatch()
 		num:SetPoint("TOPLEFT", panel, "TOPLEFT", x, y)
 		num:SetText(tostring(i))
 
+		if i == 12 or i == 15 then
+			local real = Skin.Button(panel, "SAMPLE", 130, 46, i == 12 and "primary" or "outline", 14)
+			real:SetPoint("TOPLEFT", panel, "TOPLEFT", x, y - 22)
+		else
+
 		local kind = (i == 4) and "Frame" or "Button"
 		local box = CreateFrame(kind, nil, panel)
 		box:SetSize(130, 46)
 		box:SetPoint("TOPLEFT", panel, "TOPLEFT", x, y - 22)
+
+		if i == 11 or i == 14 then
+			local glow = box:CreateTexture(nil, "BACKGROUND", nil, -8)
+			local d = (i == 11) and 6 or -4
+			glow:SetPoint("TOPLEFT", box, "TOPLEFT", -d, d)
+			glow:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", d, -d)
+			glow:SetColorTexture(c.bone[1], c.bone[2], c.bone[3], 0.5)
+		elseif i == 13 then
+			local shadow = box:CreateTexture(nil, "BACKGROUND", nil, -2)
+			shadow:SetTexture([[Interface\AddOns\BackIssues\Media\Textures\soft]])
+			shadow:SetVertexColor(0, 0, 0, 0.6)
+			shadow:SetPoint("TOPLEFT", box, "TOPLEFT", -15, 15)
+			shadow:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", 15, -15)
+		end
 
 		local textOwner = box
 		if i == 8 then
@@ -563,6 +590,7 @@ function Probe:Swatch()
 			end
 		end
 		if i ~= 2 then makeText() end
+		end
 	end
 	B:Print("swatch up: which numbers show SAMPLE? /bi probe swatch again hides it")
 end
