@@ -22,7 +22,11 @@ local Skin, Tokens = B.Skin, B.Tokens
 local Reader = { pool = {}, shrunk = {} }
 B.Reader = Reader
 
-local PAGE   = 1024   -- every page is authored square at this
+local PAGE   = 1024   -- the texture: a page is drawn from its top-left
+-- A page's own size, in page pixels: a contract 2 page may give `w` and `h`
+-- (the press makes magazines 788 by 1024, portrait); a page that does not
+-- say, and every contract 1 page, is the whole 1024 square. An issue is one
+-- shape throughout: its first page decides.
 local PAD    = 10
 local TOP_H  = 28     -- the strip over the page
 local BAR_H  = 34     -- the strip under it
@@ -35,6 +39,15 @@ local FIT_SLACK = 0.02
 
 local function host()
 	return B.host or UIParent
+end
+
+function Reader:Shape()
+	local first = self.item and self.item.pages and self.item.pages[1]
+	if type(first) == "table" then
+		local w, h = tonumber(first.w), tonumber(first.h)
+		if w and h and w > 0 and h > 0 then return w, h end
+	end
+	return PAGE, PAGE
 end
 
 function Reader:Build()
@@ -167,13 +180,16 @@ function Reader:Size()
 	local draw = (B.db and tonumber(B.db.readerScale)) or 0.7
 	if draw <= 0 then draw = 0.7 end
 
-	local side = PAGE * draw
-	local room = math.min((screenH - MARGIN) / mine - chromeH,
-	                      (screenW - MARGIN) / mine - chromeW)
-	if side > room then side = room end
-	if side < 200 then side = 200 end
+	local pw, ph = self:Shape()
+	-- `draw` is a fraction of the page's height, so a portrait page is as
+	-- tall on screen as a square one would be.
+	local fit = math.min(1,
+		((screenH - MARGIN) / mine - chromeH) / (ph * draw),
+		((screenW - MARGIN) / mine - chromeW) / (pw * draw))
+	local tall = math.max(200, ph * draw * fit)
+	local wide = tall * pw / ph
 
-	f:SetSize(side + chromeW, side + chromeH)
+	f:SetSize(math.max(wide + chromeW, 380), tall + chromeH)
 	if not self._placed then
 		f:ClearAllPoints()
 		f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
@@ -193,9 +209,11 @@ function Reader:Fit()
 	if not mine or mine <= 0 then mine = 1 end
 	-- ACTUAL SIZE MEANS IT: one page pixel to one screen pixel, whatever the
 	-- UI scale is doing.
-	local side = self.zoomed and (PAGE / mine) or math.min(w, h)
+	local pw, ph = self:Shape()
+	local k = self.zoomed and (1 / mine) or math.min(w / pw, h / ph)
+	local side = pw * k
 
-	f.sheet:SetSize(side, side)
+	f.sheet:SetSize(pw * k, ph * k)
 	f.view:SetHorizontalScroll(0)
 	f.view:SetVerticalScroll(0)
 	f.sheet:ClearAllPoints()
@@ -252,7 +270,7 @@ end
 function Reader:PaintLines(lines)
 	local sheet = self.frame.sheet
 	local pool = self.pool
-	local k = (sheet:GetWidth() or PAGE) / PAGE
+	local k = (sheet:GetWidth() or PAGE) / (self:Shape())
 	local fonts = (self.item and self.item.fonts) or {}
 	-- Per-font vertical correction, as a fraction of the font size, set by
 	-- `/bi probe nudge` while phase 1 finds out what each font needs.
@@ -281,7 +299,7 @@ function Reader:PaintLines(lines)
 		if l.wrap then
 			-- A box the client wraps itself: used where the text is not known
 			-- until it is drawn (anything with a token in it).
-			fs:SetWidth((l.w or PAGE) * k)
+			fs:SetWidth((l.w or self:Shape()) * k)
 			if fs.SetWordWrap then fs:SetWordWrap(true) end
 			if fs.SetSpacing then
 				fs:SetSpacing(math.max(0, ((l.leading or l.size) - l.size) * k))
@@ -337,7 +355,9 @@ function Reader:Paint()
 	end
 
 	if bg then
+		local pw, ph = self:Shape()
 		f.sheet.page:SetTexture(bg)
+		f.sheet.page:SetTexCoord(0, pw / PAGE, 0, ph / PAGE)
 		f.sheet.page:Show()
 	else
 		f.sheet.page:Hide()

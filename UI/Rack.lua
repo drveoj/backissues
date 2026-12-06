@@ -242,10 +242,21 @@ local function fillCard(b, item)
 	local cover = coverOf(item)
 	if cover then
 		b.cover:SetTexture(cover)
-		-- A `cover` is a portrait design squeezed square: drawn whole, it
-		-- comes back to shape. Page one is square: show its middle.
-		local a = item.cover and 1 or b.spec.w / b.spec.h
-		b.cover:SetTexCoord((1 - a) / 2, 1 - (1 - a) / 2, 0, 1)
+		-- A `cover` is page one squeezed square: drawn whole on a card of
+		-- the page's shape, it comes back to shape. Without one, page one's
+		-- background: a portrait page sits in the texture's top-left; an
+		-- old square page shows its middle.
+		local first = item.pages[1]
+		local pw = type(first) == "table" and tonumber(first.w)
+		local ph = type(first) == "table" and tonumber(first.h)
+		if item.cover then
+			b.cover:SetTexCoord(0, 1, 0, 1)
+		elseif pw and ph then
+			b.cover:SetTexCoord(0, pw / 1024, 0, ph / 1024)
+		else
+			local a = b.spec.w / b.spec.h
+			b.cover:SetTexCoord((1 - a) / 2, 1 - (1 - a) / 2, 0, 1)
+		end
 		b.cover:Show()
 		b.plain:SetText("")
 	else

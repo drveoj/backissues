@@ -73,7 +73,7 @@ function Probe:Text()
 			if type(page) == "table" and page.lines then
 				R.page = p
 				R:Paint()
-				local k = (R.frame.sheet:GetWidth() or 1024) / 1024
+				local k = (R.frame.sheet:GetWidth() or 1024) / (R:Shape())
 				if k <= 0 then k = 1 end
 				for i, l in ipairs(page.lines) do
 					local fs = R.pool[i]
@@ -167,7 +167,7 @@ function Probe:Glyphs()
 	R.item = hadItem
 
 	local sheet = R.frame.sheet
-	local k = (sheet:GetWidth() or 1024) / 1024
+	local k = (sheet:GetWidth() or 1024) / (B.Reader:Shape())
 	if k <= 0 then k = 1 end
 	self.gfs = self.gfs or sheet:CreateFontString(nil, "OVERLAY")
 	local fs = self.gfs

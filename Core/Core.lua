@@ -20,7 +20,7 @@ B.version = (meta and meta(ADDON, "Version")) or "dev"
 local DEFAULTS = {
 	-- itemKey -> { page = n, done = bool }
 	progress = {},
-	-- How much of a 1024 page to draw, as a fraction. The screen only clamps.
+	-- How much of a page's height (1024) to draw, as a fraction. The screen only clamps.
 	readerScale = 0.7,
 	-- Offer the rack when a wait starts.
 	prompt = true,

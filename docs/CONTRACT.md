@@ -35,11 +35,11 @@ Load order does not matter: a pack that loads first leaves its manifest in
             masthead = "take_a_hearth",
             format   = "rag",             -- rag, consumer, geographic, ...
             donor    = "the cleaner",     -- who left it in the waiting room
-            cover    = [[...texture...]], -- optional. A portrait cover (designed
-                                          -- 788x1024, the rack card's shape)
+            cover    = [[...texture...]], -- optional: page 1 with its headlines,
                                           -- squeezed into a square texture; the
-                                          -- rack stretches it back. Without it,
-                                          -- the middle of page 1's background
+                                          -- rack's cards are the page's shape
+                                          -- and stretch it back. Without it,
+                                          -- page 1's background
             headline = "42 SADDLES TESTED", -- optional; else page 1's largest
                                           -- type. The rack's ticker uses it
             pages    = { ... },
@@ -56,12 +56,16 @@ manifest can be passed through unchanged and only its magazines are kept.
 Either form, mixed freely within an issue:
 
 ```lua
--- Contract 1: the whole page baked. A 1024x1024 texture path.
+-- Contract 1: the whole page baked. A 1024x1024 texture path, drawn square.
 [[Interface\AddOns\Pack\Pages\issue\page-01]]
 
 -- Contract 2: baked art plus live text.
 {
     bg = [[Interface\AddOns\Pack\Pages\issue\page-01]],   -- optional
+    w = 788, h = 1024,  -- the page's own size, in page pixels: portrait, the
+                        -- shape of a magazine. The texture is 1024 square with
+                        -- the page in its top-left. Left out: a 1024 square.
+                        -- An issue is one shape throughout; page 1 decides.
     lines = {
         -- A line the press already broke. x and y are its top-left corner.
         { x = 30, y = 99, w = 852.4, h = 120, size = 80, font = "head",
@@ -75,7 +79,7 @@ Either form, mixed freely within an issue:
 }
 ```
 
-All coordinates and sizes are in page pixels on a 1024 square. The reader
+All coordinates and sizes are in page pixels, from the page's top-left. The reader
 scales them. `w` and `h` on a pre-broken line are what the browser measured;
 the game does not use them for layout, the probe uses them to check fidelity.
 

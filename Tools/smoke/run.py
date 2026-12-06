@@ -40,6 +40,8 @@ GUILD = "Cold Tea Society"
 SlashCmdList.BACKISSUES("")            -- rack
 assert(B.Rack:IsOpen())
 assert(B.Reader:Open(items[1])); assert(B.Reader:IsOpen() and not B.Rack:IsOpen())
+local sw, sh = B.Reader.frame.sheet:GetWidth(), B.Reader.frame.sheet:GetHeight()
+assert(math.abs(sw / sh - 788 / 1024) < 0.001, "portrait sheet " .. sw .. "x" .. sh)
 local shown = 0 for _, fs in ipairs(B.Reader.pool) do if fs:IsShown() then shown = shown + 1 end end
 print("live lines painted", shown, "| first:", B.Reader.pool[1]:GetText(), "| wrap:", B.Reader.pool[6]:GetText())
 B.Reader:SetZoomed(true); B.Reader:Turn(1); B.Reader:Turn(-1)

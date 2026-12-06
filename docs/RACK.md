@@ -155,11 +155,10 @@ Each has a working default in `UI/Rack.lua`, which can be changed later.
 1. **More than five issues.** Built: the hero stays and the four slots page
    (mouse wheel, or the `MORE ON THE PILE` arrows under the table). A second
    heap or a taller table are still open.
-2. **Cover shape.** Built: covers stay portrait. An issue may have its own
-   `cover.html`, designed at 788 by 1024 (the card's shape). The press
-   squeezes it into a 512 square texture and the rack stretches it back.
-   Without one, the press uses the left 788 px of page one. A hand-built pack
-   with no `cover` shows the middle of page one's background.
+2. **Cover shape.** Decided by Joe, 6 December: magazines are portrait, not
+   square. Pages are now 788 by 1024 (the card's shape, near US letter);
+   page one is the cover. The press bakes it, headlines included, into a
+   512 square texture and the rack's cards stretch it back to shape.
 3. **The backdrop art.** Not made yet; the three bands stand in.
 4. **Rotated text.** `FontString:SetRotation` exists on Forever (probe, 5
    December), so the tab, the scrap and the placard are live text, turned.

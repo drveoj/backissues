@@ -12,4 +12,5 @@ Scaffold. Not tested in the game yet.
 - Probe: text fidelity (width and, per font, height), client API and wait-event logging. The event log stays on across `/reload` and logins.
 - `{home}` token: the capital of the reader's race. Forever has no realms, so copy says where the reader is from with a place name; `{realm}` takes a fallback like `{guild}`.
 - Probe overlay (`/bi probe overlay`) and per-font vertical nudge (`/bi probe nudge`) for finding the live-text correction by eye.
+- Pages are portrait, 788 by 1024, the shape of a magazine. A contract 2 page gives its own `w` and `h`; one that does not, and every contract 1 page, is the old 1024 square. Page one is the rack's cover.
 - One generated test page as the bundled starter issue.
