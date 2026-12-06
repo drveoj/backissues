@@ -74,6 +74,7 @@ B.Rack:Page(1); assert(B.Rack.slots[1].item.title == "Take a Hearth, No. 15", "p
 assert(not B.Rack.slots[3]:IsShown(), "half-full second page")
 B.Rack:Page(1); B.Rack:Page(-1)
 SlashCmdList.BACKISSUES("probe strings")
+SlashCmdList.BACKISSUES("probe swatch"); SlashCmdList.BACKISSUES("probe swatch")
 B.Rack.frame.clip:GetScript("OnUpdate")(B.Rack.frame.clip, 0.5)
 card:GetScript("OnClick")(card); assert(B.Reader:IsOpen())
 B.Reader:Close()

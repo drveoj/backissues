@@ -57,10 +57,14 @@ end
 -- Rotated edges are smoothed the way Lattice smooths its circles: shapes are
 -- textures whose own alpha falls away at the edge, tinted by vertex colour,
 -- so the GPU's filtering softens the edge. A flat colour quad turned by a few
--- degrees has a stair-stepped edge. EDGE is a white square with a clear
--- outermost texel; SOFT falls off over its outer ~6% (shadows and glows).
+-- degrees has a stair-stepped edge. Each white shape below has a two-texel
+-- ramp at its edge and is sized near the screen pixels it is drawn at: the
+-- client builds no mipmaps, so a texture shrunk much below its own size
+-- skips its ramp and the edge comes out hard again. SOFT falls off over its
+-- outer ~6% (shadows and glows, where blur is the point).
 local TEX = [[Interface\AddOns\BackIssues\Media\Textures\]]
-local EDGE, SOFT = TEX .. "edge", TEX .. "soft"
+local CARD, SCRAP, TAB = TEX .. "card", TEX .. "scrap", TEX .. "tab"
+local SOFT = TEX .. "soft"
 
 local function shape(t, path, col, a)
 	t:SetTexture(path)
@@ -182,10 +186,10 @@ local function buildCard(parent, spec)
 	-- The slime glow and the 3 px outline. Shown when lit.
 	b.glow = { shape(part("BACKGROUND", -6), SOFT, Skin.c.slime, 0.45) }
 	inset(b.glow[1], b, 24)
-	b.outline = shape(part("BORDER"), EDGE, Skin.c.slime)
+	b.outline = shape(part("BORDER"), CARD, Skin.c.slime)
 	inset(b.outline, b, 4)
 
-	b.paper = shape(part("ARTWORK", -1), EDGE, Skin.c.bone)
+	b.paper = shape(part("ARTWORK", -1), CARD, Skin.c.bone)
 	inset(b.paper, b, 1)
 
 	-- The press gives the cover a clear border texel too (see press.py).
@@ -298,7 +302,7 @@ local function buildScrap(parent, x, y, w, h, deg, col)
 	f.shadow:SetSize(w + 30, h + 30)
 	onScrap(f, f.shadow, 0, 7, f.rad)
 
-	f.fill = shape(f:CreateTexture(nil, "BACKGROUND"), EDGE, col)
+	f.fill = shape(f:CreateTexture(nil, "BACKGROUND"), SCRAP, col)
 	f.fill:SetSize(w + 2, h + 2)
 	onScrap(f, f.fill, 0, 0, f.rad)
 	return f
@@ -380,7 +384,7 @@ local function buildPile(f)
 	tab.text:SetText("TOP OF THE PILE")
 	local tw = (tab.text:GetStringWidth() or 100) + 18
 	at(tab, f, 70, 152, tw, 21)
-	tab.fill = shape(tab:CreateTexture(nil, "BACKGROUND"), EDGE, Skin.c.slime)
+	tab.fill = shape(tab:CreateTexture(nil, "BACKGROUND"), TAB, Skin.c.slime)
 	tab.fill:SetSize(tw + 2, 23)
 	onScrap(tab, tab.fill, 0, 0, cssAngle(HERO.deg))
 	onScrap(tab, tab.text, 0, 0, cssAngle(HERO.deg))

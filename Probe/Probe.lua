@@ -21,6 +21,8 @@
 	                           so the rack's layout and paging can be judged
 	    /bi probe strings      with the rack open: every text on it, where it is and
 	                           whether the client says it is drawn
+	    /bi probe swatch       ten numbered ways of putting dark text on a light box,
+	                           to see which ones the client draws
 	    /bi probe clear
 
 	1 compares, for every pre-broken line of every contract-2 page installed,
@@ -479,6 +481,92 @@ function Probe:Strings()
 	B:Print(#out .. " texts on the rack, " .. blank .. " set but not drawn; /reload to write them")
 end
 
+-- Ten ways to put dark text on a light box, numbered, side by side. On the
+-- rack, READ IT, the scrap and the placard draw their fill but not their
+-- text, while the tab, built much the same way, shows both. Whichever of
+-- these show "SAMPLE" says why. Case 1 is built exactly as READ IT is.
+local SWATCH = {
+	"as READ IT: Button, flat fill, then ink text",
+	"text made before the fill",
+	"bone text, not ink",
+	"a Frame, not a Button",
+	"fill from the edge texture, tinted",
+	"the game's own font",
+	"text on OVERLAY 7, fill on BACKGROUND -8",
+	"text in a child frame above",
+	"fill in a sibling frame below; text alone",
+	"mid-grey text",
+}
+
+function Probe:Swatch()
+	if self.swatch then
+		self.swatch:SetShown(not self.swatch:IsShown())
+		return
+	end
+	local Skin = B.Skin
+	local c = Skin.c
+	local panel = CreateFrame("Frame", nil, UIParent)
+	panel:SetFrameStrata("DIALOG")
+	panel:SetSize(5 * 150 + 20, 2 * 90 + 20)
+	panel:SetPoint("TOP", UIParent, "TOP", 0, -80)
+	local back = panel:CreateTexture(nil, "BACKGROUND")
+	back:SetAllPoints(panel)
+	back:SetColorTexture(c.panel[1], c.panel[2], c.panel[3], 1)
+	self.swatch = panel
+
+	for i in ipairs(SWATCH) do
+		local col, row = (i - 1) % 5, math.floor((i - 1) / 5)
+		local x, y = 10 + col * 150, -(10 + row * 90)
+
+		local num = Skin.Text(panel, 14, c.bone)
+		num:SetPoint("TOPLEFT", panel, "TOPLEFT", x, y)
+		num:SetText(tostring(i))
+
+		local kind = (i == 4) and "Frame" or "Button"
+		local box = CreateFrame(kind, nil, panel)
+		box:SetSize(130, 46)
+		box:SetPoint("TOPLEFT", panel, "TOPLEFT", x, y - 22)
+
+		local textOwner = box
+		if i == 8 then
+			textOwner = CreateFrame("Frame", nil, box)
+			textOwner:SetAllPoints(box)
+			textOwner:SetFrameLevel(box:GetFrameLevel() + 1)
+		end
+
+		local fs
+		local function makeText()
+			local colour = (i == 3) and c.bone or (i == 10) and { 0.5, 0.5, 0.5 } or c.ink
+			local font = (i == 6) and Skin.FALLBACK or nil
+			fs = Skin.Text(textOwner, 14, colour, "CENTER", font)
+			fs:SetPoint("CENTER", box, "CENTER")
+			if i == 7 then fs:SetDrawLayer("OVERLAY", 7) end
+			fs:SetText("SAMPLE")
+		end
+
+		if i == 2 then makeText() end
+		if i == 9 then
+			local under = CreateFrame("Frame", nil, panel)
+			under:SetAllPoints(box)
+			under:SetFrameLevel(math.max(0, box:GetFrameLevel() - 1))
+			local t = under:CreateTexture(nil, "BACKGROUND")
+			t:SetAllPoints(under)
+			t:SetColorTexture(c.slime[1], c.slime[2], c.slime[3], 1)
+		else
+			local fill = box:CreateTexture(nil, "BACKGROUND", nil, (i == 7) and -8 or 0)
+			fill:SetAllPoints(box)
+			if i == 5 then
+				fill:SetTexture([[Interface\AddOns\BackIssues\Media\Textures\edge]])
+				fill:SetVertexColor(c.slime[1], c.slime[2], c.slime[3], 1)
+			else
+				fill:SetColorTexture(c.slime[1], c.slime[2], c.slime[3], 1)
+			end
+		end
+		if i ~= 2 then makeText() end
+	end
+	B:Print("swatch up: which numbers show SAMPLE? /bi probe swatch again hides it")
+end
+
 -- ---------------------------------------------------------------------------
 
 function Probe:Run(arg)
@@ -499,6 +587,8 @@ function Probe:Run(arg)
 		self:Nudge(rest)
 	elseif cmd == "strings" then
 		self:Strings()
+	elseif cmd == "swatch" then
+		self:Swatch()
 	elseif cmd == "rack" then
 		self:Rack()
 	elseif cmd == "clear" then
