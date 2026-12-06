@@ -40,7 +40,23 @@ local function rgb(col, a)
 	return col[1], col[2], col[3], a or 1
 end
 
+-- A turned region must not be snapped to the pixel grid. The client snaps
+-- textures to whole pixels by default, which is right for UI drawn square to
+-- the screen and wrong for anything at an angle: the snap undoes the
+-- filtering that smooths a turned edge, at every resolution. WeakAuras turns
+-- it off the same way for its rotated textures.
+local function unsnap(region)
+	if region.SetSnapToPixelGrid then pcall(region.SetSnapToPixelGrid, region, false) end
+	if region.SetTexelSnappingBias then pcall(region.SetTexelSnappingBias, region, 0) end
+end
+
+local unsnapped = setmetatable({}, { __mode = "k" })
+
 local function turn(region, rad)
+	if not unsnapped[region] then
+		unsnap(region)
+		unsnapped[region] = true
+	end
 	if region.SetRotation then pcall(region.SetRotation, region, rad) end
 end
 
@@ -187,14 +203,14 @@ local function buildCard(parent, spec)
 	b.glow = { shape(part("BACKGROUND", -6), SOFT, Skin.c.slime, 0.45) }
 	inset(b.glow[1], b, 24)
 	b.outline = shape(part("BORDER"), CARD, Skin.c.slime)
-	inset(b.outline, b, 4)
+	inset(b.outline, b, 5) -- CARD's edge sits ~2 texels in: 3 px of outline show
 
 	b.paper = shape(part("ARTWORK", -1), CARD, Skin.c.bone)
-	inset(b.paper, b, 1)
+	inset(b.paper, b, 2)
 
 	-- The press gives the cover a clear border texel too (see press.py).
 	b.cover = part("ARTWORK", 1)
-	inset(b.cover, b, 1)
+	inset(b.cover, b, 2) -- the press fades the cover's edge in ~3 of 512 texels
 
 	-- No texture to draw: the title on the paper.
 	b.plain = Skin.Text(b, 16, Skin.c.ink, "CENTER")
