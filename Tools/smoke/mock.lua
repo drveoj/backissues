@@ -30,6 +30,8 @@ end
 FRAMES = {}
 function CreateFrame(kind, name) local f = widget(kind); FRAMES[#FRAMES + 1] = f; if name then _G[name] = f end; return f end
 UIParent = widget("Frame"); UIParent.__w, UIParent.__h = 1365, 768
+Minimap = widget("Frame"); Minimap.__w, Minimap.__h = 140, 140
+GameTooltip = widget("GameTooltip")
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) print("CHAT " .. m) end }
 STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
 UISpecialFrames = {}; SlashCmdList = {}

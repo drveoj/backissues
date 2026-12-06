@@ -26,6 +26,8 @@ local DEFAULTS = {
 	prompt = true,
 	-- Which waits the receptionist notices. Flight paths are IFEC's.
 	waits = { battleground = true, dead = true, group = false, afk = false },
+	-- The minimap button: where on the rim (degrees, 0 is east), and hidden.
+	minimap = { angle = 215, hide = false },
 	probe = {},
 }
 

@@ -6,6 +6,7 @@
 ## SavedVariables: BackIssuesDB
 ## OptionalDeps: Lattice
 ## X-Category: Interface Enhancements
+## IconTexture: Interface\AddOns\BackIssues\Media\Textures\icon-small
 
 # Core first: the addon table, the saved variables and the event dispatcher
 # everything else hangs off.
@@ -17,6 +18,7 @@ Core\Skin.lua
 UI\Reader.lua
 UI\Rack.lua
 UI\Receptionist.lua
+UI\Launcher.lua
 
 # Interim: picks gossip items out of Lattice's IFEC packs until Lattice
 # forwards them itself. See docs/LATTICE-HANDOVER.md.

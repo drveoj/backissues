@@ -78,6 +78,16 @@ SlashCmdList.BACKISSUES("probe swatch"); SlashCmdList.BACKISSUES("probe swatch")
 B.Rack.frame.clip:GetScript("OnUpdate")(B.Rack.frame.clip, 0.5)
 card:GetScript("OnClick")(card); assert(B.Reader:IsOpen())
 B.Reader:Close()
+-- launcher: built at login, clicks open the rack, hides and comes back
+local mb = BackIssuesMinimapButton
+assert(mb and mb:IsShown(), "minimap button")
+mb:GetScript("OnClick")(mb, "LeftButton"); assert(B.Rack:IsOpen(), "launcher opens the rack")
+mb:GetScript("OnClick")(mb, "LeftButton"); assert(not B.Rack:IsOpen(), "launcher closes the rack")
+mb:GetScript("OnClick")(mb, "RightButton")
+mb:GetScript("OnEnter")(mb); mb:GetScript("OnLeave")(mb)
+mb:GetScript("OnDragStart")(mb); mb:GetScript("OnUpdate")(mb, 0.1); mb:GetScript("OnDragStop")(mb)
+SlashCmdList.BACKISSUES("minimap"); assert(not mb:IsShown() and BackIssuesDB.minimap.hide)
+SlashCmdList.BACKISSUES("minimap"); assert(mb:IsShown() and not BackIssuesDB.minimap.hide)
 -- receptionist: a real queue, with the magazine open
 B.Reader:Close()
 BG[1] = "queued"; FIRE("UPDATE_BATTLEFIELD_STATUS")

@@ -7,6 +7,7 @@
 	    /bi toast         show the notice to drag it somewhere; /bi toast reset
 	    /bi scale 0.8     how much of a page to draw (0.4 to 1.0)
 	    /bi prompt        switch the "please take a seat" offer on or off
+	    /bi minimap       show or hide the minimap button
 	    /bi packs         what registered, and what was refused and why
 	    /bi probe ...     development probes; see Probe/Probe.lua
 ----------------------------------------------------------------------------]]
@@ -43,6 +44,10 @@ SlashCmdList.BACKISSUES = function(msg)
 		B.Reader:Size()
 		if B.Reader:IsOpen() then B.Reader:Paint() end
 
+	elseif cmd == "minimap" then
+		B.Launcher:SetHidden(not B.db.minimap.hide)
+		B:Print("the minimap button is now", B.db.minimap.hide and "hidden" or "shown")
+
 	elseif cmd == "prompt" then
 		B.db.prompt = not B.db.prompt
 		B:Print("the offer of a seat is now", B.db.prompt and "on" or "off")
@@ -61,6 +66,6 @@ SlashCmdList.BACKISSUES = function(msg)
 		if B.Probe then B.Probe:Run(rest) else B:Print("the probe is not loaded") end
 
 	else
-		B:Print("/bi, /bi seat, /bi called, /bi toast [reset], /bi scale <n>, /bi prompt, /bi packs, /bi probe")
+		B:Print("/bi, /bi seat, /bi called, /bi toast [reset], /bi scale <n>, /bi prompt, /bi minimap, /bi packs, /bi probe")
 	end
 end
