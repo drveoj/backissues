@@ -76,6 +76,11 @@ assert(card.t == 0)
 B.Rack:Page(1); assert(B.Rack.slots[1].item.title == "Take a Hearth, No. 15", "paged")
 assert(not B.Rack.slots[3]:IsShown(), "half-full second page")
 B.Rack:Page(1); B.Rack:Page(-1)
+-- the bell on the placard brings the paperwork
+local bell = B.Rack.frame.bell
+bell:GetScript("OnEnter")(bell); bell:GetScript("OnLeave")(bell)
+bell:GetScript("OnClick")(bell); assert(B.Options:IsOpen(), "the bell opens options")
+bell:GetScript("OnClick")(bell); assert(not B.Options:IsOpen())
 B.Skin.Retext(B.Rack.frame)
 B.Rack.frame.clip:GetScript("OnUpdate")(B.Rack.frame.clip, 0.5)
 card:GetScript("OnClick")(card); assert(B.Reader:IsOpen())

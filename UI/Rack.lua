@@ -432,10 +432,43 @@ local function buildPile(f)
 	at(f.resume, f, 70, 672)
 	f.resume:SetScript("OnClick", function() Rack:Resume() end)
 
-	-- The placard. Square to the table; only its scrawl is crooked.
-	local placard = buildScrap(f, 318, 664, 190, 60, 0, Skin.c.bone)
-	scrapText(placard, "RING FOR ATTENTION", 12, 10, 166, 12, Skin.c.ink)
-	scrapText(placard, "do NOT ring", 12, 30, 166, 20, Skin.c.rust, Skin.MARKER, -5)
+	-- The placard, and the bell: ring it anyway and the receptionist brings
+	-- the paperwork (the options). Square to the table; only its scrawl is
+	-- crooked. Lit in slime on hover, as a card is, so it reads as a button.
+	local PW, PH = 230, 60
+	local placard = buildScrap(f, 318, 664, PW, PH, 0, Skin.c.bone)
+	placard.glow = shape(placard:CreateTexture(nil, "BACKGROUND", nil, -3), SOFT, Skin.c.slime, 0.45)
+	placard.glow:SetSize(PW + 44, PH + 44)
+	onScrap(placard, placard.glow, 0, 0, 0)
+	placard.edge = shape(placard:CreateTexture(nil, "BACKGROUND", nil, -1), SCRAP, Skin.c.slime)
+	placard.edge:SetSize(PW + 8, PH + 8)
+	onScrap(placard, placard.edge, 0, 0, 0)
+	scrapText(placard, "RING FOR THE RECEPTIONIST", 12, 10, PW - 24, 12, Skin.c.ink)
+	local scrawl = scrapText(placard, "do NOT ring", 12, 30, PW - 24, 20, Skin.c.rust, Skin.MARKER, -5)
+	local function lit(on)
+		placard.glow:SetShown(on)
+		placard.edge:SetShown(on)
+		scrawl:SetText(on and "oh, go on then" or "do NOT ring")
+	end
+	lit(false)
+
+	f.bell = CreateFrame("Button", nil, f)
+	at(f.bell, f, 318, 664, PW, PH)
+	f.bell:SetFrameLevel(placard:GetFrameLevel() + 1)
+	f.bell:SetScript("OnClick", function() B.Options:Toggle() end)
+	f.bell:SetScript("OnEnter", function(self)
+		lit(true)
+		if GameTooltip then
+			GameTooltip:SetOwner(self, "ANCHOR_TOP")
+			GameTooltip:SetText("The receptionist")
+			GameTooltip:AddLine("Options: page and rack size, which waits she notices, the notice, the minimap button.", 1, 1, 1, true)
+			GameTooltip:Show()
+		end
+	end)
+	f.bell:SetScript("OnLeave", function()
+		lit(false)
+		if GameTooltip then GameTooltip:Hide() end
+	end)
 
 	-- More than five: page the scatter.
 	f.more = CreateFrame("Frame", nil, f)
