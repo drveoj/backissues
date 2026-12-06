@@ -159,7 +159,11 @@ Each has a working default in `UI/Rack.lua`, which can be changed later.
    square. Pages are now 788 by 1024 (the card's shape, near US letter);
    page one is the cover. The press bakes it, headlines included, into a
    512 square texture and the rack's cards stretch it back to shape.
-3. **The backdrop art.** Not made yet; the three bands stand in.
+3. **The backdrop art.** Made, 6 December: a top-down painted table from
+   Midjourney, with the lair image as style reference
+   (`docs/art/waiting-room-table.png`). The bell lands in the gap between
+   the hero and the scatter. It is in the game as a 1024 texture from the
+   1232 px original; a 2x upscale would allow 2048 for 4K.
 4. **Rotated text.** Settled in the game, 6 December. The tab, the scrap and
    the placard are live text, turned with `FontString:SetRotation`, and
    `Texture:SetRotation` turns the whole quad.

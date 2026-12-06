@@ -503,15 +503,22 @@ function Rack:Build()
 	f:Hide()
 	tinsert(UISpecialFrames, "BackIssuesRack")
 
-	-- The room: three flat bands until the painted backdrop exists.
-	f.backdrop = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+	-- The room: the painted table (docs/art/waiting-room-table.png, squeezed
+	-- into a 1024 square and stretched back here), under the header and the
+	-- ticker as tinted bands so their type stays readable. The ground colour
+	-- underneath shows if the texture is missing.
+	f.ground = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+	f.ground:SetAllPoints(f)
+	f.ground:SetColorTexture(rgb(Skin.c.ground))
+	f.backdrop = f:CreateTexture(nil, "BACKGROUND", nil, -7)
 	f.backdrop:SetAllPoints(f)
-	f.backdrop:SetColorTexture(rgb(Skin.c.ground))
-	solid(f, Skin.c.panel, 0, 150, W, 650, "BACKGROUND", -7)
-	solid(f, Skin.c.line, 0, 150, W, 1, "BACKGROUND", -6)
-	solid(f, Skin.c.line, 0, 799, W, 1, "BACKGROUND", -6)
-	solid(f, Skin.c.shadow, 0, 800, W, 80, "BACKGROUND", -7)
-	solid(f, Skin.c.line, 0, 800, W, 1, "BACKGROUND", -6)
+	f.backdrop:SetTexture(TEX .. "backdrop")
+	local head = solid(f, Skin.c.ground, 0, 0, W, 150, "BACKGROUND", -6)
+	head:SetAlpha(0.72)
+	local foot = solid(f, Skin.c.shadow, 0, 800, W, 80, "BACKGROUND", -6)
+	foot:SetAlpha(0.92)
+	solid(f, Skin.c.line, 0, 150, W, 1, "BACKGROUND", -5)
+	solid(f, Skin.c.line, 0, 800, W, 1, "BACKGROUND", -5)
 	Skin.Edge(f, Skin.c.line)
 
 	self.frame = f
