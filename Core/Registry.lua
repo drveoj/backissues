@@ -82,6 +82,11 @@ function Registry:Register(manifest)
 	if type(manifest.items) ~= "table" then return refuse(packId, "no items") end
 
 	local fonts = type(manifest.fonts) == "table" and manifest.fonts or {}
+	-- Load the pack's fonts now, as the rack's own are (Skin.lua, the
+	-- warm-up): text set the moment a font first loads can stay blank.
+	if B.Skin and B.Skin.Warm then
+		for _, path in pairs(fonts) do B.Skin.Warm(path) end
+	end
 	local items = {}
 	for _, item in ipairs(manifest.items) do
 		if itemOk(item) then

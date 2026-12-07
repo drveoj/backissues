@@ -440,6 +440,15 @@ function Reader:Open(item)
 	self:Remember()
 	f:Show()
 	f:Raise()
+	-- The backstop for a font's first load (Skin.Retext), once per issue:
+	-- a line that came out blank draws now.
+	self.retexted = self.retexted or {}
+	if not self.retexted[item.key] and C_Timer and C_Timer.After then
+		self.retexted[item.key] = true
+		C_Timer.After(0.2, function()
+			if self.item == item and f:IsShown() then Skin.Retext(f) end
+		end)
+	end
 	return true
 end
 

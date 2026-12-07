@@ -52,18 +52,26 @@ B.Skin = Skin
 -- it is drawn (seen on Forever, December 2026: a different few texts blank
 -- each first session, all there after a /reload). A hidden string per font,
 -- set as the addon loads, has them ready long before anything is shown.
-do
-	local warm = CreateFrame("Frame", nil, UIParent)
-	warm:SetSize(1, 1)
-	warm:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -100, 100)
-	warm:SetAlpha(0)
-	for _, path in ipairs({ Skin.FONT, Skin.TITLE, Skin.MARKER }) do
-		local fs = warm:CreateFontString(nil, "OVERLAY")
-		fs:SetFont(path, 14, "")
-		fs:SetText("Back Issues HRRNNGH 0123456789")
+-- Skin.Warm does the same for a pack's fonts as the pack registers.
+local warmed = {}
+
+--- Load a font file now, on a hidden string, so text set in it later draws.
+function Skin.Warm(path)
+	if type(path) ~= "string" or warmed[path] then return end
+	warmed[path] = true
+	if not Skin.warm then
+		local warm = CreateFrame("Frame", nil, UIParent)
+		warm:SetSize(1, 1)
+		warm:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -100, 100)
+		warm:SetAlpha(0)
+		Skin.warm = warm
 	end
-	Skin.warm = warm
+	local fs = Skin.warm:CreateFontString(nil, "OVERLAY")
+	fs:SetFont(path, 14, "")
+	fs:SetText("Back Issues HRRNNGH 0123456789")
 end
+
+for _, path in ipairs({ Skin.FONT, Skin.TITLE, Skin.MARKER }) do Skin.Warm(path) end
 
 function Skin.Fill(frame, color, layer, alpha)
 	local t = frame:CreateTexture(nil, layer or "BACKGROUND")
