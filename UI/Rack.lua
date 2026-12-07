@@ -642,15 +642,25 @@ function Rack:Page(by)
 	self:Refresh()
 end
 
---- The first unfinished issue, else the first unread one, else the first.
+--- Carry on where I left off: the issue read most recently, at its page.
+--  If that one was finished, the most recent unfinished one; then the
+--  first unread one; then the first.
 function Rack:Resume()
 	local items = B.Registry:Items()
-	local unread
+	local last, lastSeq, open, openSeq, unread
 	for _, item in ipairs(items) do
 		local p = B.db and B.db.progress[item.key]
-		if p and not p.done then return B.Reader:Open(item) end
-		if not p and not unread then unread = item end
+		if p then
+			local seq = p.seq or 0
+			if not lastSeq or seq > lastSeq then last, lastSeq = item, seq end
+			if not p.done and (not openSeq or seq > openSeq) then open, openSeq = item, seq end
+		elseif not unread then
+			unread = item
+		end
 	end
+	local p = last and B.db.progress[last.key]
+	if p and not p.done then return B.Reader:Open(last) end
+	if open then return B.Reader:Open(open) end
 	if unread then return B.Reader:Open(unread) end
 	if items[1] then return B.Reader:Open(items[1]) end
 end

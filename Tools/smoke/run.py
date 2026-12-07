@@ -61,6 +61,13 @@ B.Reader.frame:GetScript("OnKeyDown")(B.Reader.frame, "ESCAPE")
 assert(not B.Reader:IsOpen() and B.Rack:IsOpen(), "escape: reader to rack")
 B.Reader:Open(items[1]); B.Reader.frame.close:GetScript("OnClick")(B.Reader.frame.close)
 assert(not B.Reader:IsOpen() and B.Rack:IsOpen(), "the X: reader to rack")
+-- carry on where I left off: the issue read last, at its page, not the first unfinished one
+B.Reader:Open(items[1]); B.Reader:Back()
+B.Reader:Open(items[3]); B.Reader:Turn(1); B.Reader:Back()
+B.Rack:Resume()
+assert(B.Reader.item == items[3] and B.Reader.page == 2, "carry on: last read issue, at its page")
+print("carry on", B.Reader.item.key, B.Reader.page)
+B.Reader:Back()
 B.Rack:Close()
 -- rack: hero choice, ticker, hover, paging with six stand-ins
 SlashCmdList.BACKISSUES("")

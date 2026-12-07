@@ -281,7 +281,11 @@ end
 function Reader:Remember()
 	if not self.item or not B.db then return end
 	local n = self.page or 1
-	B.db.progress[self.item.key] = { page = n, done = n >= #self:Pages() }
+	-- `seq` orders the issues by when they were last read, for "carry on
+	-- where I left off" (Rack:Resume). A counter, not the clock: it only has
+	-- to say which came last.
+	B.db.readSeq = (B.db.readSeq or 0) + 1
+	B.db.progress[self.item.key] = { page = n, done = n >= #self:Pages(), seq = B.db.readSeq }
 end
 
 --- The live text of one page: one FontString per line, reused across pages.
