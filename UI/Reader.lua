@@ -36,6 +36,9 @@ local FIT_LIMIT = 0.08 -- the most a pre-broken line is shrunk to fit its width
 -- snap to whole pixels, so a 1% shrink can cost a whole pixel size (5% at
 -- 15 px); the press's slack already leaves this much room.
 local FIT_SLACK = 0.02
+-- How far the mouse may move, in UI pixels, between press and release for
+-- the press to count as a click (and turn the page) rather than a drag.
+local CLICK_SLOP = 5
 
 local function host()
 	return B.host or UIParent
@@ -100,13 +103,30 @@ function Reader:Build()
 	view:SetScript("OnMouseWheel", function(_, delta)
 		Reader:Turn(delta > 0 and -1 or 1)
 	end)
-	view:SetScript("OnMouseDown", function(self)
-		if not Reader.zoomed then return end
+	-- CLICK TO TURN: left for the next page, right for the one before, as a
+	-- reader expects of a magazine. At actual size a left press also drags the
+	-- page about, so a press only turns if the mouse hardly moved.
+	view:SetScript("OnMouseDown", function(self, button)
 		local x, y = GetCursorPosition()
+		self._press = { x = x, y = y, button = button }
+		if not Reader.zoomed or button ~= "LeftButton" then return end
 		self._drag = { x = x, y = y,
 			h = self:GetHorizontalScroll() or 0, v = self:GetVerticalScroll() or 0 }
 	end)
-	view:SetScript("OnMouseUp", function(self) self._drag = nil end)
+	view:SetScript("OnMouseUp", function(self, button)
+		local p = self._press
+		self._drag, self._press = nil, nil
+		if not p or p.button ~= button then return end
+		local x, y = GetCursorPosition()
+		local s = self:GetEffectiveScale()
+		if s <= 0 then s = 1 end
+		if math.abs(x - p.x) / s > CLICK_SLOP or math.abs(y - p.y) / s > CLICK_SLOP then return end
+		if button == "LeftButton" then
+			Reader:Turn(1)
+		elseif button == "RightButton" then
+			Reader:Turn(-1)
+		end
+	end)
 	view:SetScript("OnUpdate", function(self)
 		local d = self._drag
 		if not d then return end
@@ -143,14 +163,16 @@ function Reader:Build()
 	f.wait = Skin.Text(f, 11, Skin.c.dim, "RIGHT")
 	f.wait:SetPoint("RIGHT", f.zoom, "LEFT", -10, 0)
 
-	-- ESCAPE closes, and only ESCAPE is swallowed: everything else goes on to
-	-- the game, so you can still walk about with a magazine open.
+	-- ESCAPE puts the magazine back on the rack (a second ESCAPE closes the
+	-- rack), and only ESCAPE is swallowed: everything else goes on to the
+	-- game, so you can still walk about with a magazine open.
 	f:EnableKeyboard(true)
 	if f.SetPropagateKeyboardInput then f:SetPropagateKeyboardInput(true) end
 	f:SetScript("OnKeyDown", function(self, key)
 		if key ~= "ESCAPE" then return end
 		if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(false) end
 		Reader:Close()
+		if B.Rack then B.Rack:Open() end
 	end)
 	f:SetScript("OnShow", function(self)
 		if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(true) end

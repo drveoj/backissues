@@ -44,12 +44,24 @@ local sw, sh = B.Reader.frame.sheet:GetWidth(), B.Reader.frame.sheet:GetHeight()
 assert(math.abs(sw / sh - 788 / 1024) < 0.001, "portrait sheet " .. sw .. "x" .. sh)
 local shown = 0 for _, fs in ipairs(B.Reader.pool) do if fs:IsShown() then shown = shown + 1 end end
 print("live lines painted", shown, "| first:", B.Reader.pool[1]:GetText(), "| wrap:", B.Reader.pool[6]:GetText())
+local view = B.Reader.frame.view
+local p0 = B.Reader.page
+view:GetScript("OnMouseDown")(view, "LeftButton"); view:GetScript("OnMouseUp")(view, "LeftButton")
+assert(B.Reader.page == p0 + 1, "left click turns forward")
+view:GetScript("OnMouseDown")(view, "RightButton"); view:GetScript("OnMouseUp")(view, "RightButton")
+assert(B.Reader.page == p0, "right click turns back")
+view:GetScript("OnMouseWheel")(view, -1); assert(B.Reader.page == p0 + 1, "the wheel still turns")
+view:GetScript("OnMouseWheel")(view, 1)
 B.Reader:SetZoomed(true); B.Reader:Turn(1); B.Reader:Turn(-1)
 print("progress", BackIssuesDB.progress[items[1].key].page, BackIssuesDB.progress[items[1].key].done)
 SlashCmdList.BACKISSUES("scale 0.8"); SlashCmdList.BACKISSUES("packs")
 assert(BackIssuesDB.probe == nil, "old probe data cleared")
+-- escape in a magazine goes back to the rack
+B.Reader.frame:GetScript("OnKeyDown")(B.Reader.frame, "ESCAPE")
+assert(not B.Reader:IsOpen() and B.Rack:IsOpen(), "escape: reader to rack")
+B.Rack:Close()
 -- rack: hero choice, ticker, hover, paging with six stand-ins
-B.Reader:Close(); SlashCmdList.BACKISSUES("")
+SlashCmdList.BACKISSUES("")
 assert(B.Rack:IsOpen() and (B.Rack.hero == items[1] or B.Rack.hero == items[2]), "hero is a starter issue")
 print("hero", B.Rack.hero.key, "| rest", #B.Rack.rest)
 print("ticker", B.Rack.frame.news:GetText())
