@@ -295,6 +295,7 @@ function Reader:PaintLines(lines)
 	local k = (sheet:GetWidth() or PAGE) / (self:Shape())
 	local fonts = (self.item and self.item.fonts) or {}
 	local used = 0
+	local fit = {} -- font@size -> the smallest ratio any of its lines needs
 
 	for i, l in ipairs(lines or {}) do
 		used = i
@@ -336,19 +337,42 @@ function Reader:PaintLines(lines)
 		fs:SetText(Tokens:Fill(l.text))
 
 		-- THE CLIENT RUNS WIDE: it rounds every character up to a whole screen
-		-- pixel. The press leaves room for that; a pre-broken line that still
-		-- comes out wider than the browser measured it is set a little smaller
-		-- to fit, by no more than FIT_LIMIT.
+		-- pixel. The press leaves room for that; where a pre-broken line still
+		-- comes out wider than the browser measured it, its whole style (font
+		-- and size) is set a little smaller on this page, by no more than
+		-- FIT_LIMIT. Shrinking only that line made neighbours visibly differ.
 		if not l.wrap and l.w and l.w > 0 then
 			local drawn, room = fs:GetStringWidth() or 0, l.w * k
 			if drawn > room * (1 + FIT_SLACK) then
-				local fitted = math.max(size * room / drawn, size * (1 - FIT_LIMIT))
-				fs:SetFont(fonts[l.font or ""] or Skin.FONT, fitted, "")
-				if not fs:GetFont() then fs:SetFont(Skin.FONT, fitted, "") end
-				fs:SetText(Tokens:Fill(l.text))
+				local key = (l.font or "") .. "@" .. l.size
+				fit[key] = math.min(fit[key] or 1, room / drawn)
 			end
 		end
 		fs:Show()
+	end
+
+	for i, l in ipairs(lines or {}) do
+		local ratio = not l.wrap and fit[(l.font or "") .. "@" .. l.size]
+		if ratio then
+			local fs, size = pool[i], math.max(1, l.size * k)
+			local fitted = math.max(size * ratio, size * (1 - FIT_LIMIT))
+			fs:SetFont(fonts[l.font or ""] or Skin.FONT, fitted, "")
+			if not fs:GetFont() then fs:SetFont(Skin.FONT, fitted, "") end
+			fs:SetText(Tokens:Fill(l.text))
+		end
+	end
+
+	-- A run that carries on another's line in the browser (a span in another
+	-- colour or font) starts where that run ends as the game drew it: the
+	-- game's widths are not the browser's, so its measured x would leave a
+	-- gap or an overlap. Anchors resolve whichever order the runs are in.
+	for i, l in ipairs(lines or {}) do
+		local base = l.after and lines[l.after]
+		if base and pool[l.after] and l.after ~= i then
+			local fs = pool[i]
+			fs:ClearAllPoints()
+			fs:SetPoint("TOPLEFT", pool[l.after], "TOPRIGHT", (l.gap or 0) * k, -(l.y - base.y) * k)
+		end
 	end
 
 	for i = used + 1, #pool do pool[i]:Hide() end
