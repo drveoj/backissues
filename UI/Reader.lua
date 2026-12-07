@@ -79,7 +79,7 @@ function Reader:Build()
 
 	f.close = Skin.Button(f, "x", 22, 20)
 	f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD, -PAD + 4)
-	f.close:SetScript("OnClick", function() Reader:Close() end)
+	f.close:SetScript("OnClick", function() Reader:Back() end)
 
 	-- THE VIEWPORT. A ScrollFrame, because actual-size is bigger than the
 	-- window and the page has to be clipped to it.
@@ -151,10 +151,7 @@ function Reader:Build()
 
 	f.rack = Skin.Button(f, "Back to the rack", 120, 22)
 	f.rack:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -PAD, PAD)
-	f.rack:SetScript("OnClick", function()
-		Reader:Close()
-		if B.Rack then B.Rack:Open() end
-	end)
+	f.rack:SetScript("OnClick", function() Reader:Back() end)
 
 	f.zoom = Skin.Button(f, "1:1", 40, 22)
 	f.zoom:SetPoint("RIGHT", f.rack, "LEFT", -6, 0)
@@ -171,8 +168,7 @@ function Reader:Build()
 	f:SetScript("OnKeyDown", function(self, key)
 		if key ~= "ESCAPE" then return end
 		if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(false) end
-		Reader:Close()
-		if B.Rack then B.Rack:Open() end
+		Reader:Back()
 	end)
 	f:SetScript("OnShow", function(self)
 		if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(true) end
@@ -450,6 +446,12 @@ function Reader:Open(item)
 		end)
 	end
 	return true
+end
+
+--- Put the magazine back on the rack: the X, the rack button and ESCAPE.
+function Reader:Back()
+	self:Close()
+	if B.Rack then B.Rack:Open() end
 end
 
 function Reader:Close()

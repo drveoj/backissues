@@ -59,6 +59,8 @@ assert(BackIssuesDB.probe == nil, "old probe data cleared")
 -- escape in a magazine goes back to the rack
 B.Reader.frame:GetScript("OnKeyDown")(B.Reader.frame, "ESCAPE")
 assert(not B.Reader:IsOpen() and B.Rack:IsOpen(), "escape: reader to rack")
+B.Reader:Open(items[1]); B.Reader.frame.close:GetScript("OnClick")(B.Reader.frame.close)
+assert(not B.Reader:IsOpen() and B.Rack:IsOpen(), "the X: reader to rack")
 B.Rack:Close()
 -- rack: hero choice, ticker, hover, paging with six stand-ins
 SlashCmdList.BACKISSUES("")
