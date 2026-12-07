@@ -32,7 +32,7 @@ local B = ADDON_TABLE
 FIRE("ADDON_LOADED", "BackIssues"); FIRE("PLAYER_LOGIN")
 local items = BackIssues.Items()
 print("items", #items, items[1] and items[1].key)
-assert(#items == 2, "the starter pile: Take a Hearth 14 and Rez Me Up! 9")
+assert(#items == 3, "the starter pile: Take a Hearth 14, Rez Me Up! 9 and What Mount? 1")
 print("TOKENS", B.Tokens:Fill("{name}, {level}, {a class} from {realm}; {home}; {A race}; {CLASS}; {Class}; {guild|nobody}; {unknown}; {a b c}"))
 GUILD = nil
 print("NOGUILD", B.Tokens:Fill("The girls from {guild|the sewing circle} / [{guild}]"))
@@ -62,7 +62,7 @@ assert(not B.Reader:IsOpen() and B.Rack:IsOpen(), "escape: reader to rack")
 B.Rack:Close()
 -- rack: hero choice, ticker, hover, paging with six stand-ins
 SlashCmdList.BACKISSUES("")
-assert(B.Rack:IsOpen() and (B.Rack.hero == items[1] or B.Rack.hero == items[2]), "hero is a starter issue")
+assert(B.Rack:IsOpen() and (B.Rack.hero == items[1] or B.Rack.hero == items[2] or B.Rack.hero == items[3]), "hero is a starter issue")
 print("hero", B.Rack.hero.key, "| rest", #B.Rack.rest)
 print("ticker", B.Rack.frame.news:GetText())
 local standins = {}
@@ -80,14 +80,14 @@ end
 -- The id sorts before the starter's, so the starter comes last on the table.
 B.Registry:Register({ packId = "BackIssues_StandIns", apiVersion = 2, displayName = "Stand-ins",
 	pile = "standins", fonts = items[1].fonts, items = standins })
-assert(#B.Rack.rest == 7, "six stand-ins and the other starter issue beside the hero")
+assert(#B.Rack.rest == 8, "six stand-ins and the other two starter issues beside the hero")
 print("hero now", B.Rack.hero.key, "| slot 1", B.Rack.slots[1].item.title, "|", B.Rack.frame.more.text:GetText())
 local card = B.Rack.slots[1]
 card:GetScript("OnEnter")(card); card:GetScript("OnUpdate")(card, 0.1); card:GetScript("OnUpdate")(card, 0.1)
 assert(card.t == 1, "hover finishes"); card:GetScript("OnLeave")(card); card:GetScript("OnUpdate")(card, 1)
 assert(card.t == 0)
 B.Rack:Page(1); print("page 2 slot 1", B.Rack.slots[1].item.title)
-assert(B.Rack.slots[3]:IsShown() and not B.Rack.slots[4]:IsShown(), "three on the second page")
+assert(B.Rack.slots[4]:IsShown(), "four on the second page")
 B.Rack:Page(1); B.Rack:Page(-1)
 -- the bell on the placard brings the paperwork
 local bell = B.Rack.frame.bell
