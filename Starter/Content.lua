@@ -441,7 +441,8 @@ local manifest = {
 						{ x = 564, y = 817, w = 36.2, h = 18, size = 14.5, font = "body", color = { 0.09, 0.075, 0.059 }, text = "time." },
 						{ x = 30, y = 836.2, w = 401.8, h = 18, size = 15, font = "body", color = { 0.09, 0.075, 0.059 }, text = "but I've kept the moment. I think about him most days." },
 						{ x = 30, y = 863.2, w = 210.7, h = 18, size = 15, font = "bold", color = { 0.42, 0.184, 0.639 }, text = "Any advice for our readers?" },
-						{ x = 30, y = 883.2, w = 374.5, h = 18, size = 15, font = "body", color = { 0.09, 0.075, 0.059 }, text = "Die somewhere nice. I'd like to see something new." },
+						{ x = 30, y = 883.2, w = 445.7, h = 18, size = 15, font = "body", color = { 0.09, 0.075, 0.059 }, text = "Say thank you next time. I bring you back from the dead, and" },
+						{ x = 30, y = 903.2, w = 371.6, h = 18, size = 15, font = "body", color = { 0.09, 0.075, 0.059 }, text = "you run straight back to the people who killed you." },
 					},
 				},
 				{
