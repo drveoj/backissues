@@ -32,7 +32,7 @@ local B = ADDON_TABLE
 FIRE("ADDON_LOADED", "BackIssues"); FIRE("PLAYER_LOGIN")
 local items = BackIssues.Items()
 print("items", #items, items[1] and items[1].key)
-assert(#items == 5, "the starter pile: Take a Hearth 14, Rez Me Up! 9, What Mount? 1, the Journal 3.2 and Puzzle Corner 31")
+assert(#items == 6, "the starter pile: Take a Hearth 14, Rez Me Up! 9, What Mount? 1, the Journal 3.2, Puzzle Corner 31 and Hearsay! 1")
 print("TOKENS", B.Tokens:Fill("{name}, {level}, {a class} from {realm}; {home}; {A race}; {CLASS}; {Class}; {guild|nobody}; {unknown}; {a b c}"))
 GUILD = nil
 print("NOGUILD", B.Tokens:Fill("The girls from {guild|the sewing circle} / [{guild}]"))
@@ -91,16 +91,16 @@ end
 -- The id sorts before the starter's, so the starter comes last on the table.
 B.Registry:Register({ packId = "BackIssues_StandIns", apiVersion = 2, displayName = "Stand-ins",
 	pile = "standins", fonts = items[1].fonts, items = standins })
-assert(#B.Rack.rest == 10, "six stand-ins and the other four starter issues beside the hero")
+assert(#B.Rack.rest == 11, "six stand-ins and the other five starter issues beside the hero")
 print("hero now", B.Rack.hero.key, "| slot 1", B.Rack.slots[1].item.title, "|", B.Rack.frame.dig.text:GetText())
-assert(B.Rack.frame.dig.text:GetText() == "4 MORE UNDERNEATH", "six on the table, four underneath")
+assert(B.Rack.frame.dig.text:GetText() == "5 MORE UNDERNEATH", "six on the table, five underneath")
 assert(B.Rack.slots[6]:IsShown() and B.Rack.under[3]:IsShown(), "the pile and what peeks out under it")
 local card = B.Rack.slots[1]
 card:GetScript("OnEnter")(card); card:GetScript("OnUpdate")(card, 0.1); card:GetScript("OnUpdate")(card, 0.1)
 assert(card.t == 1, "hover finishes"); card:GetScript("OnLeave")(card); card:GetScript("OnUpdate")(card, 1)
 assert(card.t == 0)
 B.Rack:Page(1); print("dug: slot 1", B.Rack.slots[1].item.title, "|", B.Rack.frame.dig.text:GetText())
-assert(B.Rack.slots[4]:IsShown() and not B.Rack.slots[5]:IsShown(), "four left at the bottom")
+assert(B.Rack.slots[5]:IsShown() and not B.Rack.slots[6]:IsShown(), "five left at the bottom")
 assert(B.Rack.frame.dig.text:GetText() == "THAT'S THE BOTTOM")
 local dealt = B.Rack.slots[2]
 assert(dealt.deal < 0, "the second card waits its turn in the deal")
