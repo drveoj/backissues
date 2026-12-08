@@ -92,14 +92,25 @@ end
 B.Registry:Register({ packId = "BackIssues_StandIns", apiVersion = 2, displayName = "Stand-ins",
 	pile = "standins", fonts = items[1].fonts, items = standins })
 assert(#B.Rack.rest == 10, "six stand-ins and the other four starter issues beside the hero")
-print("hero now", B.Rack.hero.key, "| slot 1", B.Rack.slots[1].item.title, "|", B.Rack.frame.more.text:GetText())
+print("hero now", B.Rack.hero.key, "| slot 1", B.Rack.slots[1].item.title, "|", B.Rack.frame.dig.text:GetText())
+assert(B.Rack.frame.dig.text:GetText() == "4 MORE UNDERNEATH", "six on the table, four underneath")
+assert(B.Rack.slots[6]:IsShown() and B.Rack.under[3]:IsShown(), "the pile and what peeks out under it")
 local card = B.Rack.slots[1]
 card:GetScript("OnEnter")(card); card:GetScript("OnUpdate")(card, 0.1); card:GetScript("OnUpdate")(card, 0.1)
 assert(card.t == 1, "hover finishes"); card:GetScript("OnLeave")(card); card:GetScript("OnUpdate")(card, 1)
 assert(card.t == 0)
-B.Rack:Page(1); print("page 2 slot 1", B.Rack.slots[1].item.title)
-assert(B.Rack.slots[4]:IsShown(), "four on the second page")
-B.Rack:Page(1); B.Rack:Page(-1)
+B.Rack:Page(1); print("dug: slot 1", B.Rack.slots[1].item.title, "|", B.Rack.frame.dig.text:GetText())
+assert(B.Rack.slots[4]:IsShown() and not B.Rack.slots[5]:IsShown(), "four left at the bottom")
+assert(B.Rack.frame.dig.text:GetText() == "THAT'S THE BOTTOM")
+local dealt = B.Rack.slots[2]
+assert(dealt.deal < 0, "the second card waits its turn in the deal")
+for _ = 1, 20 do local up = dealt:GetScript("OnUpdate"); if up then up(dealt, 0.05) end end
+assert(dealt.deal == 1, "and lands")
+B.Rack.frame.dig.btn:GetScript("OnClick")(B.Rack.frame.dig.btn)
+assert(B.Rack.first == 1, "digging at the bottom goes back to the top")
+B.Rack:Page(-1); assert(B.Rack.first == 1, "and backing up at the top stays put")
+local peek = B.Rack.under[1]; peek:GetScript("OnClick")(peek)
+assert(B.Rack.first == 7, "a peeking cover digs too"); B.Rack:Page(1)
 -- the bell on the placard brings the paperwork
 local bell = B.Rack.frame.bell
 bell:GetScript("OnEnter")(bell); bell:GetScript("OnLeave")(bell)

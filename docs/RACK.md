@@ -78,16 +78,27 @@ lower number.
 - The placard is `#e9e4d0`: `RING FOR ATTENTION` in Special Elite 12, and
   under it `do NOT ring` in Permanent Marker 20 `#7a1408`, rotated -5.
 
-### 4. The scatter
+### 4. The pile
 
-Four more covers, each 214 by 276:
+Changed by Joe, 8 December 2026: six covers, overlapping, as a pile (the
+old four separate covers and the `MORE ON THE PILE` arrows were "not good
+UX"). Each cover 200 by 260, each drawn over the one before:
 
 | Slot | Position | Rotation |
 |---|---|---|
-| A | 560, 172 | -6 |
-| B | 824, 188 | +5 |
-| C | 610, 486 | +4 |
-| D | 862, 478 | -5 |
+| 1 | 556, 176 | -7 |
+| 2 | 722, 168 | +4 |
+| 3 | 880, 186 | -3 |
+| 4 | 584, 432 | +5 |
+| 5 | 748, 420 | -4 |
+| 6 | 878, 446 | +7 |
+
+Under the six, up to three more covers (the next issues down) peek out at
+556, 512 (-15), 714, 536 (+9) and 532, 300 (-12). On the corner of the
+pile, a paper note at 852, 712 (214 by 70, -3): `4 MORE UNDERNEATH` in
+Permanent Marker, and under it `Rummage. Everyone does.` (on hover `Dig
+deeper`); at the bottom, `THAT'S THE BOTTOM` (on hover `Back to the top`).
+It lights in slime on hover, as the placard does.
 
 ### 5. Ticker
 
@@ -110,7 +121,11 @@ In the bottom band, padded 60 either side:
 - **`CARRY ON WHERE I LEFT OFF`:** what `Rack:Resume()` does now.
 - **Which issue is the hero:** the newest issue in the newest pile that is
   not finished; if all are finished, the newest issue.
-- **Slots A to D:** the next four issues in rack order.
+- **Slots 1 to 6:** the next six issues in rack order.
+- **Dig:** click the note or a peeking cover, or roll the wheel down: the
+  next six are dealt out of the heap, one after another (0.26 s each, 0.16 s
+  apart). At the bottom, a dig goes back to the top. Wheel up backs up the
+  pile; at the top it stays put.
 
 ## Covers are textures
 
@@ -152,9 +167,8 @@ The font files are Latin subsets. Moved from `docs/mockups/fonts/` to
 
 Each has a working default in `UI/Rack.lua`, which can be changed later.
 
-1. **More than five issues.** Built: the hero stays and the four slots page
-   (mouse wheel, or the `MORE ON THE PILE` arrows under the table). A second
-   heap or a taller table are still open.
+1. **More than seven issues.** Decided by Joe, 8 December 2026: the pile
+   (section 4). The hero stays; the six dig.
 2. **Cover shape.** Decided by Joe, 6 December: magazines are portrait, not
    square. Pages are now 788 by 1024 (the card's shape, near US letter);
    page one is the cover. The press bakes it, headlines included, into a

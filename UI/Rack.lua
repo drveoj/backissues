@@ -5,9 +5,12 @@
 	Built to docs/RACK.md and docs/mockups/rack.png; every position below is
 	a design pixel of that 1120 by 880 mockup, measured from its top-left.
 
-	One hero ("top of the pile") and four covers scattered beside it, at
-	angles. More than five issues page through the four slots (mouse wheel or
-	the arrows under the table); the hero stays.
+	One hero ("top of the pile") and, beside it, the pile itself: six covers
+	heaped at angles, each over the one before, with the next few peeking
+	out from underneath and a note saying how many more are down there.
+	Clicking the note or a peeking cover, or the mouse wheel, digs: the next
+	six are dealt out of the heap. At the bottom, the next dig goes back to
+	the top. The hero stays.
 
 	Angles are written as the mockup's CSS degrees (positive is clockwise) and
 	negated on the way in: SetRotation is anticlockwise.
@@ -25,12 +28,26 @@ local TAGLINE = "Please put it back when you're called for your experiment...sor
 local HOVER_TIME, LIFT, GROW = 0.18, 14, 0.05
 
 local HERO = { x = 70, y = 176, w = 300, h = 390, deg = -4 }
+-- The pile: six covers in two loose rows, overlapping, each drawn over the
+-- one before.
 local SCATTER = {
-	{ x = 560, y = 172, w = 214, h = 276, deg = -6 },
-	{ x = 824, y = 188, w = 214, h = 276, deg = 5 },
-	{ x = 610, y = 486, w = 214, h = 276, deg = 4 },
-	{ x = 862, y = 478, w = 214, h = 276, deg = -5 },
+	{ x = 556, y = 176, w = 200, h = 260, deg = -7 },
+	{ x = 722, y = 168, w = 200, h = 260, deg = 4 },
+	{ x = 880, y = 186, w = 200, h = 260, deg = -3 },
+	{ x = 584, y = 432, w = 200, h = 260, deg = 5 },
+	{ x = 748, y = 420, w = 200, h = 260, deg = -4 },
+	{ x = 878, y = 446, w = 200, h = 260, deg = 7 },
 }
+-- Underneath: the next few, only their edges showing past the six.
+local UNDER = {
+	{ x = 556, y = 512, w = 200, h = 260, deg = -15 },
+	{ x = 714, y = 536, w = 200, h = 260, deg = 9 },
+	{ x = 532, y = 300, w = 200, h = 260, deg = -12 },
+}
+-- The note on the pile, and where a dig deals cards from.
+local DIG = { x = 852, y = 712, w = 214, h = 70, deg = -3 }
+local DEAL_FROM = { x = 960, y = 760 }
+local DEAL_TIME, DEAL_GAP = 0.26, 0.16
 
 local function host()
 	return B.host or UIParent
@@ -189,6 +206,7 @@ local function buildCard(parent, spec)
 	b.spec = spec
 	b.rad = cssAngle(spec.deg)
 	b.t = 0
+	b.deal, b.spin = 1, 0 -- in place; see poseCard
 	b.parts = {}
 
 	local function part(layer, sub)
@@ -231,14 +249,22 @@ local function lightCard(b, on)
 	for _, g in ipairs(b.glow) do g:SetShown(on) end
 end
 
---- Lay a card out for hover progress t (0 at rest, 1 fully lifted).
+--- Lay a card out for hover progress t (0 at rest, 1 fully lifted), and
+--  for its deal (b.deal: below 0 waiting its turn, 0 to 1 travelling from
+--  the heap, 1 in place).
 local function poseCard(b, t)
 	local s = b.spec
 	local grow = 1 + GROW * t
+	local cx, cy = s.x + s.w / 2, s.y + s.h / 2
+	local d = math.max(0, math.min(1, b.deal))
+	local e = 1 - (1 - d) ^ 3
+	cx = cx + (1 - e) * (DEAL_FROM.x - cx)
+	cy = cy + (1 - e) * (DEAL_FROM.y - cy)
 	b:ClearAllPoints()
-	b:SetPoint("CENTER", b:GetParent(), "TOPLEFT", s.x + s.w / 2, -(s.y + s.h / 2) + LIFT * t)
+	b:SetPoint("CENTER", b:GetParent(), "TOPLEFT", cx, -cy + LIFT * t)
 	b:SetSize(s.w * grow, s.h * grow)
-	local rad = b.rad * (1 - t)
+	b:SetAlpha(math.max(0, math.min(1, b.deal * 4)))
+	local rad = b.rad * (1 - t) + (1 - e) * b.spin
 	for _, p in ipairs(b.parts) do turn(p, rad) end
 	turn(b.plain, rad)
 end
@@ -247,8 +273,9 @@ local function animate(b, elapsed)
 	local goal = b.hovered and 1 or 0
 	local step = (elapsed or 0) / HOVER_TIME
 	if b.t < goal then b.t = math.min(goal, b.t + step) else b.t = math.max(goal, b.t - step) end
+	if b.deal < 1 then b.deal = math.min(1, b.deal + (elapsed or 0) / DEAL_TIME) end
 	poseCard(b, b.t)
-	if b.t == goal then b:SetScript("OnUpdate", nil) end
+	if b.t == goal and b.deal >= 1 then b:SetScript("OnUpdate", nil) end
 end
 
 local function hoverable(b)
@@ -408,9 +435,24 @@ local function buildPile(f)
 	onScrap(tab, tab.fill, 0, 0, cssAngle(HERO.deg))
 	onScrap(tab, tab.text, 0, 0, cssAngle(HERO.deg))
 
+	-- Underneath first, so the six lie over them; a click on one digs.
+	Rack.under = {}
+	for i, spec in ipairs(UNDER) do
+		local card = buildCard(f, spec)
+		card.restLevel = f:GetFrameLevel() + 3
+		card:SetFrameLevel(card.restLevel)
+		lightCard(card, false)
+		poseCard(card, 0)
+		card:SetScript("OnClick", function() Rack:Page(1) end)
+		card:SetScript("OnEnter", function() if f.dig then f.dig.lit(true) end end)
+		card:SetScript("OnLeave", function() if f.dig then f.dig.lit(false) end end)
+		Rack.under[i] = card
+	end
+
+	-- The six, each over the one before; a lifted card goes over them all.
 	for i, spec in ipairs(SCATTER) do
 		local card = buildCard(f, spec)
-		card.restLevel = f:GetFrameLevel() + 5 + i
+		card.restLevel = f:GetFrameLevel() + 10 + i * 2
 		card:SetFrameLevel(card.restLevel)
 		lightCard(card, false)
 		hoverable(card)
@@ -473,17 +515,34 @@ local function buildPile(f)
 		if GameTooltip then GameTooltip:Hide() end
 	end)
 
-	-- More than five: page the scatter.
-	f.more = CreateFrame("Frame", nil, f)
-	at(f.more, f, 560, 770, 300, 22)
-	f.more.prev = Skin.Button(f.more, "<", 26, 20)
-	f.more.prev:SetPoint("LEFT")
-	f.more.prev:SetScript("OnClick", function() Rack:Page(-1) end)
-	f.more.text = Skin.Text(f.more, 11, Skin.c.muted)
-	f.more.text:SetPoint("LEFT", f.more.prev, "RIGHT", 8, 0)
-	f.more.next = Skin.Button(f.more, ">", 26, 20)
-	f.more.next:SetPoint("LEFT", f.more.text, "RIGHT", 8, 0)
-	f.more.next:SetScript("OnClick", function() Rack:Page(1) end)
+	-- The note on the pile: how many more are underneath. Click it (or a
+	-- peeking cover, or the wheel) to dig. Lit in slime on hover, as the
+	-- placard is.
+	local note = buildScrap(f, DIG.x, DIG.y, DIG.w, DIG.h, DIG.deg, Skin.c.bone)
+	note.cold, note.hot = "", ""
+	note:SetFrameLevel(f:GetFrameLevel() + 26)
+	note.glow = shape(note:CreateTexture(nil, "BACKGROUND", nil, -3), SOFT, Skin.c.slime, 0.45)
+	note.glow:SetSize(DIG.w + 44, DIG.h + 44)
+	onScrap(note, note.glow, 0, 0, note.rad)
+	note.edge = shape(note:CreateTexture(nil, "BACKGROUND", nil, -1), SCRAP, Skin.c.slime)
+	note.edge:SetSize(DIG.w + 8, DIG.h + 8)
+	onScrap(note, note.edge, 0, 0, note.rad)
+	-- (placeholder text: scrapText measures a line's height to place it)
+	note.text = scrapText(note, "6 MORE UNDERNEATH", 12, 8, DIG.w - 24, 22, Skin.c.rust, Skin.MARKER, -2)
+	note.sub = scrapText(note, "Rummage. Everyone does.", 12, 44, DIG.w - 24, 11, Skin.c.ink)
+	function note.lit(on)
+		note.glow:SetShown(on)
+		note.edge:SetShown(on)
+		note.sub:SetText(on and note.hot or note.cold)
+	end
+	note.btn = CreateFrame("Button", nil, f)
+	at(note.btn, f, DIG.x, DIG.y, DIG.w, DIG.h)
+	note.btn:SetFrameLevel(note:GetFrameLevel() + 1)
+	note.btn:SetScript("OnClick", function() Rack:Page(1) end)
+	note.btn:SetScript("OnEnter", function() note.lit(true) end)
+	note.btn:SetScript("OnLeave", function() note.lit(false) end)
+	note.lit(false)
+	f.dig = note
 
 	f.empty = Skin.Text(f, 16, Skin.c.muted, "CENTER")
 	f.empty:SetPoint("CENTER", f, "TOPLEFT", W / 2, -475)
@@ -583,13 +642,32 @@ function Rack:Refresh()
 	f.resume:SetShown(hero ~= nil)
 	f.empty:SetShown(hero == nil)
 
-	f.more:SetShown(#rest > per)
-	if #rest > per then
-		local pages = math.ceil(#rest / per)
-		local page = math.floor((self.first - 1) / per) + 1
-		f.more.text:SetText(string.format("MORE ON THE PILE  %d OF %d", page, pages))
-		f.more.prev:SetAlpha(page > 1 and 1 or 0.3)
-		f.more.next:SetAlpha(page < pages and 1 or 0.3)
+	-- Underneath: the ones after these six; at the bottom, the ones dug
+	-- past, which are under the pile now. The note says how many.
+	local dig = #rest > per
+	local below = #rest - (self.first - 1) - per
+	for i, card in ipairs(self.under) do
+		local item
+		if dig then
+			if below > 0 then
+				item = i <= below and rest[self.first + per + i - 1] or nil
+			else
+				item = rest[i]
+			end
+		end
+		fillCard(card, item)
+	end
+	f.dig:SetShown(dig)
+	f.dig.btn:SetShown(dig)
+	if dig then
+		if below > 0 then
+			f.dig.text:SetText(string.format("%d MORE UNDERNEATH", below))
+			f.dig.cold, f.dig.hot = "Rummage. Everyone does.", "Dig deeper"
+		else
+			f.dig.text:SetText("THAT'S THE BOTTOM")
+			f.dig.cold, f.dig.hot = "Somebody's been through all these.", "Back to the top"
+		end
+		f.dig.lit(f.dig.btn:IsMouseOver() and true or false)
 	end
 
 	-- The LED board: you, and somebody a few tickets ahead.
@@ -636,13 +714,26 @@ function Rack:RefreshTicker()
 	end
 end
 
+--- Dig into the pile (by 1) or back up it (by -1), six at a time. Digging
+--  at the bottom goes back to the top; backing up at the top stays put.
+--  The new six are dealt out of the heap, one after another.
 function Rack:Page(by)
 	local per = #SCATTER
 	local count = #(self.rest or {})
+	if count <= per then return end
 	local want = self.first + by * per
-	if want < 1 or want > count then return end
+	if want > count then want = 1 end
+	if want < 1 then return end
 	self.first = want
 	self:Refresh()
+	for i, card in ipairs(self.slots) do
+		if card:IsShown() then
+			card.deal = -(i - 1) * DEAL_GAP / DEAL_TIME
+			card.spin = cssAngle(math.random(-25, 25))
+			poseCard(card, card.t)
+			card:SetScript("OnUpdate", animate)
+		end
+	end
 end
 
 --- Carry on where I left off: the issue read most recently, at its page.
@@ -675,6 +766,11 @@ function Rack:Open()
 	f:Show()
 	f:Raise()
 	self:Refresh()
+	-- No deal left half done from last time: the pile is as it lies.
+	for _, card in ipairs(self.slots) do
+		card.deal = 1
+		poseCard(card, card.t)
+	end
 	if not self.retexted and C_Timer and C_Timer.After then
 		self.retexted = true
 		C_Timer.After(0.2, function() Skin.Retext(f) end)
