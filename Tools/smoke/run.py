@@ -169,6 +169,10 @@ AetherUI_IFEC.Register({ packId = "Lattice_IFEC_Vanilla", apiVersion = 1, items 
   { id = "ogler_037", type = "gossip", title = "The Orgrimmar Ogler", pages = { "a\\page-01", "a\\page-02" } } } })
 print("legacy:", LATTICE_SAW, #BackIssues.Items(), BackIssues.Items()[2] and BackIssues.Items()[2].key)
 assert(B.Reader:Open("legacy:Lattice_IFEC_Vanilla:ogler_037"))
+B.Reader:Close(); B.Rack:Open()
+print("hero with legacy:", B.Rack.hero.key)
+assert(not B.Rack.hero.packId:match("^legacy:"), "Lattice's old issues never take the top of the pile from ours")
+B.Rack:Close()
 -- a bad pack is refused, not fatal
 print("bad pack:", BackIssues.Register({ packId = "x", apiVersion = 9, items = {} }))
 print("ERRORS", ERRORS or 0)
