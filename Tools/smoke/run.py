@@ -32,7 +32,7 @@ local B = ADDON_TABLE
 FIRE("ADDON_LOADED", "BackIssues"); FIRE("PLAYER_LOGIN")
 local items = BackIssues.Items()
 print("items", #items, items[1] and items[1].key)
-assert(#items == 4, "the starter pile: Take a Hearth 14, Rez Me Up! 9, What Mount? 1 and the Journal 3.2")
+assert(#items == 5, "the starter pile: Take a Hearth 14, Rez Me Up! 9, What Mount? 1, the Journal 3.2 and Puzzle Corner 31")
 print("TOKENS", B.Tokens:Fill("{name}, {level}, {a class} from {realm}; {home}; {A race}; {CLASS}; {Class}; {guild|nobody}; {unknown}; {a b c}"))
 GUILD = nil
 print("NOGUILD", B.Tokens:Fill("The girls from {guild|the sewing circle} / [{guild}]"))
@@ -91,7 +91,7 @@ end
 -- The id sorts before the starter's, so the starter comes last on the table.
 B.Registry:Register({ packId = "BackIssues_StandIns", apiVersion = 2, displayName = "Stand-ins",
 	pile = "standins", fonts = items[1].fonts, items = standins })
-assert(#B.Rack.rest == 9, "six stand-ins and the other three starter issues beside the hero")
+assert(#B.Rack.rest == 10, "six stand-ins and the other four starter issues beside the hero")
 print("hero now", B.Rack.hero.key, "| slot 1", B.Rack.slots[1].item.title, "|", B.Rack.frame.more.text:GetText())
 local card = B.Rack.slots[1]
 card:GetScript("OnEnter")(card); card:GetScript("OnUpdate")(card, 0.1); card:GetScript("OnUpdate")(card, 0.1)
