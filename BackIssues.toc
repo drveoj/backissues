@@ -16,6 +16,7 @@ Core\Tokens.lua
 Core\Skin.lua
 
 UI\Reader.lua
+UI\Grid.lua
 UI\Rack.lua
 UI\Receptionist.lua
 UI\Launcher.lua

@@ -20,6 +20,9 @@ B.version = (meta and meta(ADDON, "Version")) or "dev"
 local DEFAULTS = {
 	-- itemKey -> { page = n, done = bool }
 	progress = {},
+	-- "itemKey/gridId" -> the reader's answers in a crossword, row by row:
+	-- a letter, "." empty, "#" a block (UI/Grid.lua)
+	grids = {},
 	-- How much of a page's height (1024) to draw, as a fraction. The screen only clamps.
 	readerScale = 0.7,
 	-- Offer the rack when a wait starts.

@@ -407,6 +407,8 @@ function Reader:Paint()
 		f.sheet.page:Hide()
 	end
 	self:PaintLines(lines)
+	-- A crossword's squares, over the page, for the reader to write in.
+	if B.Grid then B.Grid:Paint(self, page, self.item) end
 
 	f.pager:SetText("Page " .. n .. " of " .. #pages)
 	f.prev:SetAlpha(n > 1 and 1 or 0.3)

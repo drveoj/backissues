@@ -79,6 +79,26 @@ Either form, mixed freely within an issue:
 }
 ```
 
+A contract 2 page may also carry `grids`, crosswords the reader writes in
+(`UI/Grid.lua`). The page bakes the empty grid; the game puts a square over
+each open cell and writes the reader's letters in the grid's own font:
+
+```lua
+grids = {
+    { id = "xw",                 -- unique on its issue: answers are kept
+                                 -- under "<item key>/<id>"
+      x = 106, y = 176,          -- the top-left of the first cell
+      cell = 64,                 -- a cell's side, page pixels
+      size = 34, font = "phand", color = { 0.11, 0.24, 0.67 },
+      rows = { "DEBIT#INN", ... } },  -- the solution: letters, "#" a block
+}
+```
+
+An answer is a run of three or more open cells, across or down; clue order
+for Tab is every across, then every down. Check marks wrong letters and
+says when the grid is solved. A grid that does not parse is ignored, not
+fatal. The press makes these from `tools/crossword.py`.
+
 All coordinates and sizes are in page pixels, from the page's top-left. The reader
 scales them. `w` and `h` on a pre-broken line are what the browser measured;
 the game does not use them for layout, the development probe (since removed) used them to check fidelity.

@@ -186,5 +186,44 @@ assert(not B.Rack.hero.packId:match("^legacy:"), "Lattice's old issues never tak
 B.Rack:Close()
 -- a bad pack is refused, not fatal
 print("bad pack:", BackIssues.Register({ packId = "x", apiVersion = 9, items = {} }))
+-- a crossword: click a square, write, turn, rub out, check, and it is kept
+BackIssues.Register({ packId = "BackIssues_Proof", apiVersion = 2, displayName = "Proof", pile = "proof",
+	fonts = items[1].fonts, items = { { id = "xw", title = "Crossword proof", pages = { {
+		bg = "x\\page-01", w = 788, h = 1024, lines = {},
+		grids = { { id = "xw", x = 100, y = 200, cell = 40, size = 24, font = "head", color = { 0, 0, 1 },
+			rows = { "CAT#", "A#OX", "BAT#" } },
+			{ id = "bad", x = 0, y = 0, cell = 10, rows = { "AB", "C" } } } } } } } })
+assert(B.Reader:Open("BackIssues_Proof:xw"))
+local G = B.Grid
+assert(#G.grids == 1, "the good grid only: a broken one is ignored")
+local g = G.grids[1]
+assert(G.check:IsShown(), "Check shows on a page with a grid")
+local c11 = g.cells[1][1]; c11:GetScript("OnClick")(c11, "LeftButton")
+assert(G.sel and G.sel.dir == "A", "selected, across")
+local e = G.input
+for _, ch in ipairs({ "c", "a", "x" }) do e:GetScript("OnChar")(e, ch) end
+assert(g.ans[1][1] == "C" and g.ans[1][2] == "A" and g.ans[1][3] == "X", "typed along the answer")
+assert(G.sel.c == 3, "stops at the end of the answer")
+e:GetScript("OnKeyDown")(e, "BACKSPACE"); assert(g.ans[1][3] == "", "rubbed out")
+e:GetScript("OnChar")(e, "t")
+c11:GetScript("OnClick")(c11, "LeftButton"); c11:GetScript("OnClick")(c11, "LeftButton")
+assert(G.sel.dir == "D", "a second click turns it down")
+for _, ch in ipairs({ "c", "a", "b" }) do e:GetScript("OnChar")(e, ch) end
+e:GetScript("OnTabPressed")(e)
+assert(G.sel.r == 1 and G.sel.c == 3 and G.sel.dir == "D", "tab: 1 down to 2 down (" .. G.sel.r .. "," .. G.sel.c .. G.sel.dir .. ")")
+for _, ch in ipairs({ "t", "o", "x" }) do e:GetScript("OnChar")(e, ch) end
+G:Check(); assert(g.wrong[303] and not g.solved, "the wrong letter is marked")
+e:GetScript("OnTabPressed")(e); assert(G.sel.dir == "A" and G.sel.r == 1, "tab wraps round to 1 across")
+e:GetScript("OnTabPressed")(e); assert(G.sel.dir == "A" and G.sel.r == 3, "then 3 across")
+e:GetScript("OnArrowPressed")(e, "RIGHT"); assert(G.sel.c == 2, "an arrow along the answer moves")
+e:GetScript("OnChar")(e, "a"); e:GetScript("OnChar")(e, "t")
+assert(not g.wrong[303], "writing over a wrong letter clears its mark")
+G:Check(); assert(g.solved and G.check.label:GetText() == "Solved!", "solved")
+print("grid saved:", BackIssuesDB.grids["BackIssues_Proof:xw/xw"])
+assert(BackIssuesDB.grids["BackIssues_Proof:xw/xw"] == "CAT#A#O.BAT#", "kept: " .. tostring(BackIssuesDB.grids["BackIssues_Proof:xw/xw"]))
+e:GetScript("OnEscapePressed")(e); assert(not G.sel, "escape puts the pen down")
+B.Reader:Back(); B.Reader:Open("BackIssues_Proof:xw")
+assert(B.Grid.grids[1].ans[3][3] == "T", "answers come back")
+B.Reader:Close()
 print("ERRORS", ERRORS or 0)
 ''')
