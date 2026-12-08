@@ -298,8 +298,8 @@ function Grid:Deselect(quiet)
 	self:Refresh()
 end
 
---- Left: select, keeping the way the pen was going. Right: select going
---- down. The same square again: turn.
+--- Left: write across. Right: write down. The same square again: the
+--- other way.
 function Grid:Click(g, r, c, button)
 	local sel = self.sel
 	local now = GetTime and GetTime() or 0
@@ -310,7 +310,7 @@ function Grid:Click(g, r, c, button)
 	elseif button == "RightButton" then
 		self:Select(g, r, c, "D")
 	else
-		self:Select(g, r, c, sel and sel.dir or "A")
+		self:Select(g, r, c, "A")
 	end
 end
 
