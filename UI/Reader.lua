@@ -358,6 +358,11 @@ function Reader:PaintLines(lines)
 			local fitted = math.max(size * ratio, size * (1 - FIT_LIMIT))
 			fs:SetFont(fonts[l.font or ""] or Skin.FONT, fitted, "")
 			if not fs:GetFont() then fs:SetFont(Skin.FONT, fitted, "") end
+			-- The same text again does not redraw a string the client has
+			-- already drawn, so a reused string would keep its old size while
+			-- a new one took the fitted size: half a paragraph at each.
+			-- Clearing it first makes every line redraw (as Skin.Retext does).
+			fs:SetText("")
 			fs:SetText(Tokens:Fill(l.text))
 		end
 	end
