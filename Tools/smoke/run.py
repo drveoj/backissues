@@ -162,6 +162,7 @@ DEAD = true; FIRE("PLAYER_DEAD"); assert(B.Receptionist.active.dead, "dead wait"
 B.Reader:Open(items[1]); FIRE("RESURRECT_REQUEST", "Thrazzik")
 assert(not B.Reader:IsOpen() and B.Receptionist.active.dead, "nudged, still dead")
 assert(BackIssuesToast.body:GetText():find("Thrazzik is offering to raise you"), BackIssuesToast.body:GetText())
+assert(BackIssuesToast.say:GetText():find("Thrazzik"), "Brainda names the rezzer: " .. BackIssuesToast.say:GetText())
 FIRE("RESURRECT_REQUEST", "Thrazzik")   -- nothing open: nothing to say
 DEAD = false; FIRE("PLAYER_ALIVE"); assert(not B.Receptionist.active.dead, "alive again")
 -- a summons, and a death carried over a /reload
@@ -172,6 +173,25 @@ DEAD = false; FIRE("PLAYER_ENTERING_WORLD"); assert(not B.Receptionist.active.de
 BG[1] = "queued"; FIRE("PLAYER_ENTERING_WORLD"); assert(B.Receptionist.active.battleground, "queue picked up")
 BG[1] = nil; FIRE("PLAYER_ENTERING_WORLD"); assert(not B.Receptionist.active.battleground)
 SlashCmdList.BACKISSUES("seat"); SlashCmdList.BACKISSUES("called"); SlashCmdList.BACKISSUES("toast"); SlashCmdList.BACKISSUES("toast reset")
+-- away while grouped: every wait is offered, not only the first
+BackIssuesDB.waits.group = true; BackIssuesDB.waits.afk = true
+B.Rack:Close(); B.Reader:Close(); BackIssuesToast:Hide(); B.Receptionist.active = {}
+IsInGroup = function() return true end; IsInInstance = function() return false end
+FIRE("GROUP_ROSTER_UPDATE"); assert(B.Receptionist.active.group, "group wait")
+assert(BackIssuesToast:IsShown(), "group offered"); BackIssuesToast:Hide()
+UnitIsAFK = function() return true end; FIRE("PLAYER_FLAGS_CHANGED", "player")
+assert(B.Receptionist.active.afk and BackIssuesToast:IsShown(), "away offered, though already grouped")
+assert(BackIssuesToast.say:GetText() ~= "", "Brainda says something")
+print("brainda:", BackIssuesToast.say:GetText(), "|", BackIssuesToast.body:GetText())
+UnitIsAFK = function() return false end; FIRE("PLAYER_FLAGS_CHANGED", "player")
+IsInGroup = function() return false end; FIRE("GROUP_ROSTER_UPDATE")
+assert(not next(B.Receptionist.active), "no waits left")
+for i = 1, 25 do SlashCmdList.BACKISSUES("brainda") end
+print("parade:", BackIssuesToast.body:GetText())
+for _, occ in pairs(B.Receptionist.LINES) do for _, pool in pairs(occ) do for _, l in ipairs(pool) do
+  assert(#l <= 150, "a line too long for the notice: " .. l)
+  for _, w in ipairs({ "AFK", "keyboard", "player", "server", "game" }) do assert(not l:lower():find(w:lower()), "barred word in: " .. l) end
+end end end
 -- legacy: a Lattice-style pack registering after us
 AetherUI_IFEC = { Register = function(m) LATTICE_SAW = m.packId end }
 FIRE("ADDON_LOADED", "Lattice")
