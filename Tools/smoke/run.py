@@ -206,8 +206,15 @@ assert(g.ans[1][1] == "C" and g.ans[1][2] == "A" and g.ans[1][3] == "X", "typed 
 assert(G.sel.c == 3, "stops at the end of the answer")
 e:GetScript("OnKeyDown")(e, "BACKSPACE"); assert(g.ans[1][3] == "", "rubbed out")
 e:GetScript("OnChar")(e, "t")
-c11:GetScript("OnClick")(c11, "LeftButton"); c11:GetScript("OnClick")(c11, "LeftButton")
-assert(G.sel.dir == "D", "a second click turns it down")
+c11:GetScript("OnClick")(c11, "LeftButton")
+-- In the game the click takes the box's focus first, then the square hears it.
+e:GetScript("OnEditFocusLost")(e); assert(not G.sel, "focus gone, pen down")
+c11:GetScript("OnClick")(c11, "LeftButton")
+assert(G.sel and G.sel.dir == "D", "a second click turns it down, though the focus went first")
+G:Deselect(); local c13 = g.cells[1][3]; c13:GetScript("OnClick")(c13, "RightButton")
+assert(G.sel.dir == "D", "right-click goes down")
+c11:GetScript("OnClick")(c11, "LeftButton")
+assert(G.sel.r == 1 and G.sel.c == 1 and G.sel.dir == "D", "left-click keeps the way the pen was going")
 for _, ch in ipairs({ "c", "a", "b" }) do e:GetScript("OnChar")(e, ch) end
 e:GetScript("OnTabPressed")(e)
 assert(G.sel.r == 1 and G.sel.c == 3 and G.sel.dir == "D", "tab: 1 down to 2 down (" .. G.sel.r .. "," .. G.sel.c .. G.sel.dir .. ")")

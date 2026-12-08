@@ -289,17 +289,26 @@ end
 --- Put the pen down. `quiet`: the focus has already gone.
 function Grid:Deselect(quiet)
 	if not self.sel then return end
+	-- A click on a square takes the focus from the box before the square
+	-- hears it, so the pen is already down when Click runs. Keep what was
+	-- selected for a moment, so a second click on the same square turns.
+	if quiet then self.lost, self.lostAt = self.sel, GetTime and GetTime() or 0 end
 	self.sel = nil
 	if not quiet and self.input then self.input:ClearFocus() end
 	self:Refresh()
 end
 
+--- Left: select, keeping the way the pen was going. Right: select going
+--- down. The same square again: turn.
 function Grid:Click(g, r, c, button)
 	local sel = self.sel
+	local now = GetTime and GetTime() or 0
+	if not sel and self.lost and now - (self.lostAt or 0) < 0.5 then sel = self.lost end
+	self.lost = nil
 	if sel and sel.g == g and sel.r == r and sel.c == c then
-		self:Turn()
+		self:Select(g, r, c, sel.dir == "A" and "D" or "A")
 	elseif button == "RightButton" then
-		self:Select(g, r, c, sel and sel.dir == "A" and "D" or "A")
+		self:Select(g, r, c, "D")
 	else
 		self:Select(g, r, c, sel and sel.dir or "A")
 	end
