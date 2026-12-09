@@ -27,6 +27,9 @@ local DEFAULTS = {
 	readerScale = 0.7,
 	-- Offer the rack when a wait starts.
 	prompt = true,
+	-- The one line in chat at login (version, commands, where to ask).
+	-- /bi greet switches it off.
+	greet = true,
 	-- Which waits the receptionist notices. Flight paths are IFEC's.
 	waits = { battleground = true, dead = true, group = false, afk = false },
 	-- The minimap button: where on the rim (degrees, 0 is east), and hidden.
@@ -108,8 +111,19 @@ B:On("ADDON_LOADED", function(name)
 	B.db = BackIssuesDB
 end)
 
+--- One line in chat at login, as Lattice and Tintean do: the version, the
+--  two commands, and where to ask. ONE line: a greeting that scrolls the chat
+--  frame is one people switch off (/bi greet does).
+function B:Greet()
+	if B.db and B.db.greet == false then return end
+	local cmd, gold = "|cffa8f04a", "|cffffd100"
+	B:Print("v" .. B.version .. " loaded  \194\183  " .. cmd .. "/bi|r the rack  \194\183  "
+		.. cmd .. "/bi options|r settings  \194\183  Help: " .. gold .. "discord.gg/drveoj|r")
+end
+
 B:On("PLAYER_LOGIN", function()
 	B.ready = true
+	B:Greet()
 	B:Fire("READY")
 end)
 
