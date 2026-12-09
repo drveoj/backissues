@@ -18,6 +18,13 @@ local ADDON, B = ...
 
 B.CHANGELOG = {
 	{
+		version = "1.1.1",
+		date    = "2026-12-09",
+		lines   = {
+			"Fixed: Brainda's portrait is the right one.",
+		},
+	},
+	{
 		version = "1.1.0",
 		date    = "2026-12-09",
 		lines   = {

@@ -1,5 +1,9 @@
 # Back Issues
 
+## 1.1.1 - 2026-12-09
+
+- Fixed: Brainda's portrait is the right one.
+
 ## 1.1.0 - 2026-12-09
 
 - New: With the Lattice addon installed, its in-flight console has a button that opens the rack, and the magazine is put away when you land, keeping your page.
