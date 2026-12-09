@@ -27,4 +27,31 @@ file = "release.yml"
 # legacy token. There are no translations.
 packager_args = "-l"
 
-# No [discord] yet: the heading and footer are public text, Joe's wording.
+# Public text: Joe approves the wording. The bug channel is Lattice's (Joe:
+# "same one").
+[discord]
+heading = "**{name} {version} - {date} is out**"
+footer = [
+    "CurseForge, Wago and WoWInterface can take a while to approve and publish a new version. If you can't wait, grab it from GitHub: <https://github.com/drveoj/backissues/releases/tag/v{version}>",
+    "",
+    "Found a bug? Post it in <#1539206693756604466>, with what you were doing when it happened.",
+]
+
+# The launch: release copy, not a changelog (Joe: "it's not just a
+# changelog"). Posts for 1.1.1 only.
+[discord.once]
+version = "1.1.1"
+text = """
+# Back Issues is out! :newspaper:
+*Dr. Veoj will see you shortly.*
+
+Every waiting room has a table of magazines nobody admits to reading. Dr. Veoj's surgery now has one, and it's open to every patient on **WoW: Forever**.
+
+- **A rack of trashy magazines** to read while you wait. Type **/bi**, or click the minimap button.
+- **Brainda, the receptionist**, offers you one when you queue for a battleground, die or wait for a group, and takes it back, with your page kept, when you're called.
+- **Seven issues in the starter pile:** Take a Hearth, Rez Me Up!, What Mount?, the Questionable Journal, Puzzle Corner, Hearsay! and Highborne.
+- **They know who's reading.** Your name, class and home town turn up in the stories, whether you like it or not.
+- **Lattice users:** the in-flight console gets a button that opens the rack.
+
+*Please put it back when you're called for your experiment... sorry... we mean treatment.*
+"""
