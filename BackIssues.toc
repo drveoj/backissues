@@ -9,6 +9,7 @@
 # The sites' projects: the packager uploads to each one named here.
 ## X-Curse-Project-ID: 1863294
 ## X-WoWI-ID: 27376
+## X-Wago-ID: aND9vY6o
 ## IconTexture: Interface\AddOns\BackIssues\Media\Textures\icon-small
 
 # Core first: the addon table, the saved variables and the event dispatcher
