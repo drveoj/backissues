@@ -1,8 +1,7 @@
 # Store pages (CurseForge, Wago, WoWInterface)
 
 DRAFT, 2026-12-09. Public text: Joe approves before it is used. Game
-version: WoW: Forever only (Joe, 2026-12-09). Open: whether the magazine
-blurbs go to Codex, whether the Credits paragraph stays.
+version: WoW: Forever only (Joe, 2026-12-09).
 
 ## Summary
 
