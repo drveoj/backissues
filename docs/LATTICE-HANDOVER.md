@@ -1,43 +1,55 @@
-# Lattice handover (DRAFT)
+# Lattice handover
 
-**Not ready to act on.** This becomes the instruction set for the Lattice
-session once Back Issues has been run in the game and its API (`CONTRACT.md`)
-is fixed. Until then it is a list of where the work is.
+The plan for Lattice's IFEC and Back Issues, agreed with Joe on 9 December
+2026. **Do not change the Lattice repo yet:** Joe is fixing other things in
+it first and will say when. The Back Issues half is done (below).
 
 ## The goal
 
-Lattice stops reading magazines itself. When Back Issues is installed, IFEC's
-Gossip tab lists the Back Issues catalogue and opens the Back Issues reader.
-When it is not installed, the Gossip tab says where to get it.
+Lattice stops publishing and reading magazines, and the Gossip feature goes
+entirely. In its place IFEC has **one simple button that opens Back Issues**
+(the rack). It is not an integration: no tab, no listing, no catalogue in
+IFEC (Joe: "A simple button to backissues is best, don't try and
+'integrate' as a gossip tab"). Without Back Issues installed, the button is
+not shown.
 
-## Where the gossip lives in Lattice today
+One coordinated release: Lattice (drops Gossip, adds the button), Lattice-
+Packs (season packs lose their gossip items), Back Issues 1.1.
 
-Repo: `drveoj/Lattice` (`E:\src\veoj\Lattice`).
+## Decided
 
-| File | What is there | What happens to it |
-|---|---|---|
-| `Modules/IFEC/Reader.lua` | The whole magazine reader | Removed, with its line in `Lattice.toc` |
-| `Modules/IFEC/Registry.lua` | `itemOk`: the `kind == "gossip"` branch requiring `pages` | Gossip items are forwarded to `BackIssues.Register` and not kept |
-| `Modules/IFEC/Library.lua` | The "Gossip" tab, the gossip row colour, the click that opens the reader | Lists `BackIssues.Items()`, opens with `BackIssues.Open(key)` |
-| `Modules/IFEC/Content.lua` | Rules keeping gossip out of the queue, the picks and resume | Removed once no gossip item reaches the catalogue |
-| `Core/Config.lua` | `readerScale`, the page-size setting | Removed, or forwarded to `BackIssuesDB.readerScale` |
-| `Locale/enUS.lua` | `L.reader.*` strings | Removed |
-| `Tools/content.py` | `collect_magazines`, `sync_magazines`, the gossip block in `write_content` | Removed; the press builds magazines now |
+- **A button, not a tab.** It calls `BackIssues.Toggle()`.
+- **No Back Issues, no button.**
+- **The reader keeps the waiting-room look.** Lattice does not call
+  `BackIssues.SetSkin`.
+- **Lattice's four old magazines go** (Gear & Grimoire, Hey There!, The
+  Lion's Tongue, The Orgrimmar Ogler): "ugly and defunct" (Joe). No
+  bookmarks to migrate.
+- **Flights stay IFEC's.** Back Issues never watches flight paths, with or
+  without Lattice (Joe, 6 December). IFEC puts the magazine away on landing.
 
-## Things Lattice should do for Back Issues
+## What Lattice does
 
-- Call `BackIssues.SetHost(frame)` with the frame IFEC keeps outside
-  `UIParent`, so the reader works at altitude with the interface hidden.
-- Call `BackIssues.SetSkin({...})` to give the reader glass panels.
-- Add `BackIssues` to `## OptionalDeps` in `Lattice.toc`.
+| Where | Change |
+|---|---|
+| `Lattice.toc` | `BackIssues` in `## OptionalDeps` |
+| The IFEC console header | A button (the chrome's hit target, like the library control) shown when `BackIssues` exists; click: `BackIssues.Toggle()` |
+| IFEC start-up | `BackIssues.SetHost(frame)` with the frame IFEC keeps outside `UIParent`, so the rack and reader show with the interface hidden in flight |
+| IFEC landing | `local title, page = BackIssues.Close()`; if a title came back, IFEC may say "Place kept: <title>, page <page>" in its own style |
+| `Modules/IFEC/Reader.lua` | Deleted, with its line in the .toc |
+| `Modules/IFEC/Library.lua` | The Gossip tab, its row colour and the click that opened the reader: removed |
+| `Modules/IFEC/Registry.lua` | `itemOk` no longer accepts `kind == "gossip"`; such items are ignored |
+| `Modules/IFEC/Content.lua` | The rules keeping gossip out of the queue, picks and resume: removed |
+| `Core/Config.lua` | `readerScale` removed (Back Issues has its own) |
+| `Locale/enUS.lua` | `L.reader.*` removed |
+| `Tools/content.py` | `collect_magazines`, `sync_magazines` and the gossip block in `write_content` removed |
 
-## Open questions to settle first
+Lattice-Packs: the season packs drop their `type = "gossip"` items and the
+page textures behind them.
 
-- **Bookmarks.** IFEC stores the page reached through `Content:Remember`,
-  keyed `packId:itemId`. Back Issues keys legacy issues
-  `legacy:packId:itemId`. Decide whether to migrate once or let them reset.
-- **The four existing issues** in `Lattice_IFEC_Vanilla` (Gear & Grimoire,
-  Hey There!, The Lion's Tongue, The Orgrimmar Ogler). Either they stay in the
-  season pack and are forwarded, or they move to a Back Issues pack and the
-  season pack drops them.
-- **When this lands,** `Core/Legacy.lua` in Back Issues is deleted.
+## What Back Issues offers (done, in 1.1)
+
+See `CONTRACT.md`, "For a host UI": `Toggle()`, `SetHost(frame)`, and, added
+for landing, `Close()` (returns the title and page it put away) and
+`Place()`. `Core/Legacy.lua`, which copied Lattice's magazines onto the
+rack, is already gone.

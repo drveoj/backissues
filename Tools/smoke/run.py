@@ -261,6 +261,15 @@ e:GetScript("OnEscapePressed")(e); assert(not G.sel, "escape puts the pen down")
 B.Reader:Back(); B.Reader:Open("BackIssues_Proof:xw")
 assert(B.Grid.grids[1].ans[3][3] == "T", "answers come back")
 B.Reader:Close()
+-- for a host UI: the button toggles the rack; Close on landing keeps the place
+do
+  BackIssues.Toggle(); assert(B.Rack:IsOpen()); BackIssues.Toggle(); assert(not B.Rack:IsOpen())
+  assert(BackIssues.Open(items[2].key)); B.Reader:Turn(1)
+  local title, page = BackIssues.Place(); assert(title == items[2].title and page == 2, "place " .. tostring(page))
+  local t2, p2 = BackIssues.Close(); assert(t2 == title and p2 == 2 and not B.Reader:IsOpen() and not B.Rack:IsOpen())
+  assert(BackIssues.Place() == nil and BackIssues.Close() == nil, "nothing open")
+  assert(BackIssues.Open(items[2].key) and B.Reader.page == 2, "and reopens at the kept page"); B.Reader:Close()
+end
 -- the welcome: once on first install, what's new once after an update, then quiet
 local W = B.Welcome
 BackIssuesDB.seenVersion = nil; BackIssuesToast:Hide(); W:Check()

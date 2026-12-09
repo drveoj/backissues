@@ -127,6 +127,8 @@ Anything else in braces is left exactly as written.
 | `BackIssues.Register(manifest)` | Registers a pack. Returns `true`, or `false, reason` |
 | `BackIssues.Items()` | Every issue, in a stable order |
 | `BackIssues.Open(key)` | Opens an issue (`"packId:itemId"`) where it was left |
+| `BackIssues.Close()` | Puts the magazine and the rack away, keeping the place. Returns the title and page that were open, or nothing |
+| `BackIssues.Place()` | The title and page being read, or nil |
 | `BackIssues.Toggle()` | Opens or closes the rack |
 | `BackIssues.SetHost(frame)` | Parents our windows to `frame` instead of `UIParent` |
 | `BackIssues.SetSkin(table)` | Replaces `Panel`, `Button`, `Text`, `Ticket`, colours |

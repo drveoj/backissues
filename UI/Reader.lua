@@ -483,3 +483,22 @@ end)
 function BackIssues.Open(key)
 	return Reader:Open(key)
 end
+
+-- ---------------------------------------------------------------------------
+-- for a host UI (Lattice's IFEC has a button that opens the rack, and puts
+-- the magazine away on landing)
+-- ---------------------------------------------------------------------------
+
+--- Put the magazine and the rack away, keeping the place. Returns what was
+--  being read, as Place does, from before it closed.
+function BackIssues.Close()
+	local title, page = Reader:Place()
+	Reader:Close()
+	if B.Rack then B.Rack:Close() end
+	return title, page
+end
+
+--- The title and page being read, or nil when nothing is open.
+function BackIssues.Place()
+	return Reader:Place()
+end
