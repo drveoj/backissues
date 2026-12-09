@@ -46,8 +46,9 @@ local HOME = {
 	NightElf = "Darnassus",
 	Orc = "Orgrimmar", Troll = "Orgrimmar", Tauren = "Thunder Bluff",
 	Scourge = "the Undercity", Undead = "the Undercity",
-	-- Forever's new race. "Skyborne" as UnitRace's token is a guess: check it
-	-- in the game. The city's name is from memory too (2026-12-05).
+	-- Forever's new race: token "Skyborne" (race IDs 95 Alliance, 96 Horde)
+	-- and capital Valanaar, on Zephras Isle, per warcraft.wiki.gg (RaceID;
+	-- Skyborne (playable)), checked 9 December 2026.
 	Skyborne = "Valanaar",
 }
 local FACTION_HOME = { Alliance = "Stormwind", Horde = "Orgrimmar" }
@@ -57,13 +58,22 @@ local function home(faction)
 	return HOME[race or ""] or FACTION_HOME[faction or ""]
 end
 
+-- The Skyborne's name in the client carries its faction's order ("High
+-- Order", "Windshaper") in a compound whose exact form no source gives. The
+-- copy wants the race: "a Skyborne", not "a High Order Skyborne - ...".
+local function raceName()
+	local name, race = UnitRace("player")
+	if race == "Skyborne" then return "Skyborne" end
+	return name
+end
+
 local function values()
 	local _, faction = UnitFactionGroup("player")
 	return {
 		name    = UnitName("player"),
 		level   = tostring(UnitLevel("player") or ""),
 		class   = (UnitClass("player")),
-		race    = (UnitRace("player")),
+		race    = raceName(),
 		guild   = (GetGuildInfo("player")),
 		realm   = realm(),
 		home    = home(faction),
