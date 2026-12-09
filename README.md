@@ -22,7 +22,6 @@ about how it looks.
 | `UI/Reader.lua` | The magazine, opened: texture plus live text lines |
 | `UI/Rack.lua` | Every issue installed, eight to a screen |
 | `UI/Receptionist.lua` | Notices a wait starting and ending |
-| `Core/Legacy.lua` | Interim: adopts magazines from Lattice's IFEC packs |
 | `Core/Commands.lua` | `/bi` and `/backissues` |
 | `Starter/` | The bundled issue. **Generated** by the press; do not edit |
 | `Tools/smoke/` | Loads the addon outside the game against a mock |

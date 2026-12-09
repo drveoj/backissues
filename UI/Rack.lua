@@ -154,11 +154,8 @@ local function finished(item)
 end
 
 -- A pile named like "2026-12" sorts by date; anything else ("starter") is
--- older than every dated pile; and Lattice's old magazines, copied in by
--- Core/Legacy.lua, are older than all of ours, so they never take the top of
--- the pile from an issue of ours just by registering last.
+-- older than every dated pile.
 local function pileKey(item)
-	if type(item.packId) == "string" and item.packId:match("^legacy:") then return "" end
 	local pile = item.pile
 	if type(pile) == "string" and pile:match("^%d%d%d%d%-%d%d") then return pile end
 	return "0"

@@ -86,5 +86,7 @@ flight path. Back Issues owns the others.
   within 1% (mean 0.5%). Kerning is not it: shaping reproduces the browser
   to within 1%. The excess is about half a screen pixel per character, so
   it is worst for small type on a small reader.
-- `Core/Legacy.lua` depends on load order and goes away at phase 5.
+- Lattice's own magazines (the IFEC "gossip" items) are no longer adopted
+  onto the rack (Joe, 9 December 2026: "ugly and defunct"); `Core/Legacy.lua`
+  is gone. Taking them out of Lattice's IFEC is phase 5's.
 - No licence file yet.

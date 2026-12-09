@@ -192,18 +192,13 @@ for _, occ in pairs(B.Receptionist.LINES) do for _, pool in pairs(occ) do for _,
   assert(#l <= 150, "a line too long for the notice: " .. l)
   for _, w in ipairs({ "AFK", "keyboard", "player", "server", "game" }) do assert(not l:lower():find(w:lower()), "barred word in: " .. l) end
 end end end
--- legacy: a Lattice-style pack registering after us
+-- Lattice's IFEC packs are no longer read: their old magazines stay out
 AetherUI_IFEC = { Register = function(m) LATTICE_SAW = m.packId end }
 FIRE("ADDON_LOADED", "Lattice")
+local before = #BackIssues.Items()
 AetherUI_IFEC.Register({ packId = "Lattice_IFEC_Vanilla", apiVersion = 1, items = {
-  { id = "song", type = "music", title = "Song", segments = {} },
   { id = "ogler_037", type = "gossip", title = "The Orgrimmar Ogler", pages = { "a\\page-01", "a\\page-02" } } } })
-print("legacy:", LATTICE_SAW, #BackIssues.Items(), BackIssues.Items()[2] and BackIssues.Items()[2].key)
-assert(B.Reader:Open("legacy:Lattice_IFEC_Vanilla:ogler_037"))
-B.Reader:Close(); B.Rack:Open()
-print("hero with legacy:", B.Rack.hero.key)
-assert(not B.Rack.hero.packId:match("^legacy:"), "Lattice's old issues never take the top of the pile from ours")
-B.Rack:Close()
+assert(LATTICE_SAW == "Lattice_IFEC_Vanilla" and #BackIssues.Items() == before, "Lattice's magazines are not adopted")
 -- a bad pack is refused, not fatal
 print("bad pack:", BackIssues.Register({ packId = "x", apiVersion = 9, items = {} }))
 -- a crossword: click a square, write, turn, rub out, check, and it is kept
