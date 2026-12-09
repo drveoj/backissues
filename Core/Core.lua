@@ -125,6 +125,23 @@ function BackIssues.SetHost(host)
 	B:Fire("HOST")
 end
 
+--- Keep the bottom `px` of the screen (in UIParent's units) clear of the rack
+--  and the reader. Lattice docks its in-flight console there while you read
+--  (Joe, 2026-12-09: the console sat over the rack), and gives it back with
+--  nil or 0. The open windows fit themselves into what is left at once.
+function BackIssues.Reserve(px)
+	px = tonumber(px) or 0
+	if px < 0 then px = 0 end
+	if px == (B.reserve or 0) then return end
+	B.reserve = px
+	B:Fire("RESERVE")
+end
+
+--- The reserved band: B.reserve, in UIParent's units.
+function B.Reserved()
+	return B.reserve or 0
+end
+
 --- Keep a window of ours on screen when something fades UIParent. Lattice's
 --  zen (Lattice/Modules/Zen.lua) takes the whole interface to alpha 0 when
 --  you go idle or step away, and a child of UIParent goes with it: Brainda's

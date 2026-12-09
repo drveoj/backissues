@@ -191,7 +191,9 @@ function Reader:Size()
 	if not theirs or theirs <= 0 then theirs = 1 end
 
 	local screenW = (UIParent:GetWidth()  or 1365) * theirs
-	local screenH = (UIParent:GetHeight() or 768)  * theirs
+	-- Less a band a host keeps clear at the bottom (BackIssues.Reserve).
+	local reserved = B.Reserved() * theirs
+	local screenH = (UIParent:GetHeight() or 768)  * theirs - reserved
 
 	local chromeW = PAD * 2
 	local chromeH = PAD * 2 + TOP_H + BAR_H
@@ -209,12 +211,21 @@ function Reader:Size()
 	local wide = tall * pw / ph
 
 	f:SetSize(math.max(wide + chromeW, 380), tall + chromeH)
-	if not self._placed then
+	if not self._placed or self._reserveMoved then
+		self._reserveMoved = nil
 		f:ClearAllPoints()
-		f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+		f:SetPoint("CENTER", UIParent, "CENTER", 0, reserved / 2 / mine)
 	end
 	self:Fit()
 end
+
+-- A host took or gave back the bottom band: fit the open reader to what is
+-- left, centred in it (a dragged reader too, as the rack does).
+B:Listen("RESERVE", function()
+	if not Reader:IsOpen() then return end
+	Reader._reserveMoved = true
+	Reader:Size()
+end)
 
 --- Lay the sheet out inside the viewport: fitted, or actual size.
 function Reader:Fit()

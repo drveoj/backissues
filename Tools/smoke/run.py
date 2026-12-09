@@ -285,7 +285,22 @@ B.Reader:Close()
 -- for a host UI: the button toggles the rack; Close on landing keeps the place
 do
   BackIssues.Toggle(); assert(B.Rack:IsOpen() and BackIssues.IsOpen(), "the rack open counts as open")
+  -- a host keeps the bottom band clear (Lattice's console, docked in flight)
+  local rack = B.Rack.frame
+  -- (the mock has no frame scale, so this checks the centring, not the fit)
+  BackIssues.Reserve(UIParent:GetHeight() / 2)
+  local _, _, _, _, ry = rack:GetPoint(1)
+  assert(ry > 0, "reserved: the rack sits above the band " .. tostring(ry))
+  BackIssues.Reserve(0)
+  _, _, _, _, ry = rack:GetPoint(1)
+  assert(ry == 0, "and given back, it is centred on the screen again")
   BackIssues.Toggle(); assert(not B.Rack:IsOpen() and BackIssues.IsOpen() == false)
+  -- and the reader, opened into a reserved band, sits above it
+  BackIssues.Reserve(UIParent:GetHeight() / 2)
+  assert(BackIssues.Open(items[1].key))
+  local _, _, _, _, gy = B.Reader.frame:GetPoint(1)
+  assert(gy > 0, "the reader opens above the band " .. tostring(gy))
+  B.Reader:Close(); BackIssues.Reserve(0)
   assert(BackIssues.Open(items[2].key)); B.Reader:Turn(1)
   assert(BackIssues.IsOpen(), "the reader open counts as open")
   local title, page = BackIssues.Place(); assert(title == items[2].title and page == 2, "place " .. tostring(page))

@@ -384,7 +384,8 @@ end
 
 local function fitScale()
 	local pw = UIParent:GetWidth() or 1365
-	local ph = UIParent:GetHeight() or 768
+	-- Less a band a host keeps clear at the bottom (BackIssues.Reserve).
+	local ph = (UIParent:GetHeight() or 768) - B.Reserved()
 	local s = math.min(1, 0.92 * ph / H, 0.92 * pw / W)
 	local want = B.db and tonumber(B.db.rackScale)
 	return want and s * want or s
@@ -602,7 +603,7 @@ function Rack:Build()
 	f:SetScale(fitScale())
 	f:SetFrameStrata("DIALOG")
 	f:SetClampedToScreen(true)
-	f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+	f:SetPoint("CENTER", UIParent, "CENTER", 0, B.Reserved() / 2 / f:GetScale())
 	f:EnableMouse(true)
 	f:SetMovable(true)
 	f:RegisterForDrag("LeftButton")
@@ -784,6 +785,16 @@ end
 function Rack:Rescale()
 	if self.frame then self.frame:SetScale(fitScale()) end
 end
+
+-- A host took or gave back the bottom band: fit, and centre in what is left.
+-- That puts back a rack dragged elsewhere, which is the price of fitting.
+B:Listen("RESERVE", function()
+	local f = Rack.frame
+	if not f then return end
+	f:SetScale(fitScale())
+	f:ClearAllPoints()
+	f:SetPoint("CENTER", UIParent, "CENTER", 0, B.Reserved() / 2 / f:GetScale())
+end)
 
 function Rack:Close()
 	if self.frame then self.frame:Hide() end

@@ -129,7 +129,8 @@ Anything else in braces is left exactly as written.
 | `BackIssues.Open(key)` | Opens an issue (`"packId:itemId"`) where it was left |
 | `BackIssues.Close()` | Puts the magazine and the rack away, keeping the place. Returns the title and page that were open, or nothing |
 | `BackIssues.Place()` | The title and page being read, or nil |
-| `BackIssues.IsOpen()` | Whether the reader or the rack is on screen (Lattice's fader counts it as being at the keyboard) |
+| `BackIssues.IsOpen()` | Whether the reader or the rack is on screen (Lattice's fader holds zen while it is, and its console docks) |
+| `BackIssues.Reserve(px)` | Keep the bottom `px` of the screen (UIParent units) clear: the open rack and reader fit above it. `0` or `nil` gives it back. Lattice's console docks there in flight while you read |
 | `BackIssues.Toggle()` | Opens or closes the rack |
 | `BackIssues.SetHost(frame)` | Parents our windows to `frame` instead of `UIParent` |
 | `BackIssues.SetSkin(table)` | Replaces `Panel`, `Button`, `Text`, `Ticket`, colours |
