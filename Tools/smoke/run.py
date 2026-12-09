@@ -235,6 +235,12 @@ AetherUI_IFEC.Register({ packId = "Lattice_IFEC_Vanilla", apiVersion = 1, items 
 assert(LATTICE_SAW == "Lattice_IFEC_Vanilla" and #BackIssues.Items() == before, "Lattice's magazines are not adopted")
 -- a bad pack is refused, not fatal
 print("bad pack:", BackIssues.Register({ packId = "x", apiVersion = 9, items = {} }))
+-- a quarterly volume: each issue names its month, else the pack's pile
+assert(BackIssues.Register({ packId = "BackIssues_2027_Q1", apiVersion = 2, pile = "2027-02", items = {
+	{ id = "jan", title = "January's", pile = "2027-01", pages = { "v\\page-01" } },
+	{ id = "feb", title = "February's", pages = { "v\\page-01" } } } }))
+assert(B.Registry.byKey["BackIssues_2027_Q1:jan"].pile == "2027-01", "an issue's own pile")
+assert(B.Registry.byKey["BackIssues_2027_Q1:feb"].pile == "2027-02", "else the pack's")
 -- a crossword: click a square, write, turn, rub out, check, and it is kept
 BackIssues.Register({ packId = "BackIssues_Proof", apiVersion = 2, displayName = "Proof", pile = "proof",
 	fonts = items[1].fonts, items = { { id = "xw", title = "Crossword proof", pages = { {

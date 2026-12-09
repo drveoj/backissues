@@ -23,15 +23,19 @@ Load order does not matter: a pack that loads first leaves its manifest in
 
 ```lua
 {
-    packId      = "BackIssues_2026_12",   -- the addon folder name; must be unique
+    packId      = "BackIssues_2027_Q1",   -- the addon folder name; must be unique
     apiVersion  = 2,                      -- 1 or 2 accepted
-    displayName = "December pile",
-    pile        = "2026-12",
+    displayName = "Winter 2027",
+    pile        = "2027-03",              -- the newest month in the pack
     fonts = { head = [[Interface\AddOns\...\Fonts\Anton-Regular.ttf]], ... },
     items = {
         {
             id       = "take_a_hearth_014",
             title    = "Take a Hearth, No. 14",
+            pile     = "2027-01",         -- optional: the month this issue came
+                                          -- in. A quarterly volume gains a pile
+                                          -- a month; the rack puts the newest
+                                          -- on top. Else the pack's pile
             masthead = "take_a_hearth",
             format   = "rag",             -- rag, consumer, geographic, ...
             donor    = "the cleaner",     -- who left it in the waiting room

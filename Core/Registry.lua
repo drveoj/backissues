@@ -1,7 +1,8 @@
 --[[--------------------------------------------------------------------------
 	Back Issues :: registry
 
-	Content ships as separate addons, one per monthly pile. This is where they
+	Content ships as separate addons, one volume a quarter, each gaining a
+	pile a month (an issue's `pile` says which). This is where they
 	announce themselves and where their manifests are merged into one rack.
 
 	Adapted from Lattice's IFEC registry, with the audio taken out and the
@@ -102,7 +103,9 @@ function Registry:Register(manifest)
 				headline = item.headline, -- optional, for the rack's ticker
 				pages    = item.pages,
 				fonts    = fonts,
-				pile     = manifest.pile,
+				-- A quarterly volume gains a month's pile at a time, so an
+				-- issue may name its own; else the pack's.
+				pile     = type(item.pile) == "string" and item.pile or manifest.pile,
 			}
 			items[#items + 1] = copy
 			self.byKey[copy.key] = copy
