@@ -167,6 +167,17 @@ mini:GetScript("OnClick")(mini); assert(not BackIssuesDB.minimap.hide and mb:IsS
 BackIssuesDB.rackScale = nil; BackIssuesDB.readerScale = 0.7
 SlashCmdList.BACKISSUES("options"); assert(not O:IsOpen())
 SlashCmdList.BACKISSUES("options"); assert(O:IsOpen()); O:Close()
+-- Lattice's zen fades UIParent: our windows ignore that alpha, and options
+-- says so only while Lattice has zen on stepping away.
+for _, n in ipairs({ "BackIssuesToast", "BackIssuesReader", "BackIssuesRack", "BackIssuesOptions" }) do
+	assert(_G[n] and _G[n]:IsIgnoringParentAlpha(), n .. " stays drawn over zen")
+end
+O:Open(); assert(not O.zenNote:IsShown(), "no Lattice, no zen note"); O:Close()
+Lattice = { db = { profile = { fader = { enabled = true }, modules = { zen = { enabled = true, onAFK = true } } } } }
+O:Open(); assert(O.zenNote:IsShown(), "Lattice with zen on AFK: the note"); O:Close()
+Lattice.db.profile.modules.zen.onAFK = false
+O:Open(); assert(not O.zenNote:IsShown(), "zen not on AFK: no note"); O:Close()
+Lattice = nil
 mb:GetScript("OnEnter")(mb); mb:GetScript("OnLeave")(mb)
 mb:GetScript("OnDragStart")(mb); mb:GetScript("OnUpdate")(mb, 0.1); mb:GetScript("OnDragStop")(mb)
 SlashCmdList.BACKISSUES("minimap"); assert(not mb:IsShown() and BackIssuesDB.minimap.hide)

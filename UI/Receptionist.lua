@@ -121,6 +121,7 @@ function Receptionist:BuildToast()
 	if self.toast then return self.toast end
 
 	local f = Skin.Panel(B.host or UIParent, "BackIssuesToast")
+	B.AboveFades(f)
 	f:SetFrameStrata("DIALOG")
 	f:SetSize(W, H)
 	f:SetClampedToScreen(true)

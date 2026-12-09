@@ -124,3 +124,28 @@ function BackIssues.SetHost(host)
 	B.host = host
 	B:Fire("HOST")
 end
+
+--- Keep a window of ours on screen when something fades UIParent. Lattice's
+--  zen (Lattice/Modules/Zen.lua) takes the whole interface to alpha 0 when
+--  you go idle or step away, and a child of UIParent goes with it: Brainda's
+--  notice came up invisible over zen, and a page read for a minute without
+--  touching the mouse faded out under you. Ignoring the parent's alpha keeps
+--  ours drawn over zen's pane; Alt-Z still hides it (that is Hide, not
+--  alpha). Lattice's own lifting leaves alone a frame that already ignores
+--  its parent's alpha (Fader:Lift), so the two never undo each other.
+function B.AboveFades(f)
+	if f and f.SetIgnoreParentAlpha then f:SetIgnoreParentAlpha(true) end
+end
+
+--- Whether Lattice's zen comes up when you step away: Lattice loaded, its
+--  fader on, zen on and set to start on AFK. Read off its saved settings
+--  (Lattice/Core/Config.lua, profile.modules.zen), for the options' note.
+function B.ZenOnAway()
+	local L = _G.Lattice
+	local p = type(L) == "table" and L.db and L.db.profile
+	if type(p) ~= "table" then return false end
+	local fader, zen = p.fader, p.modules and p.modules.zen
+	if type(zen) ~= "table" or zen.enabled == false or zen.onAFK == false then return false end
+	if type(fader) == "table" and fader.enabled == false then return false end
+	return true
+end

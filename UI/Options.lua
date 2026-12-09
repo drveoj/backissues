@@ -18,7 +18,7 @@ local Skin = B.Skin
 local Options = { controls = {} }
 B.Options = Options
 
-local W, H = 520, 612
+local W, H = 520, 646
 local PAD = 36
 local INNER = W - 2 * PAD
 
@@ -121,6 +121,7 @@ function Options:Build()
 	local db = B.db
 
 	local f = Skin.Panel(B.host or UIParent, "BackIssuesOptions")
+	B.AboveFades(f)
 	f:SetSize(W, H)
 	f:SetPoint("CENTER")
 	f:SetFrameStrata("DIALOG")
@@ -213,6 +214,17 @@ function Options:Build()
 			function(v) db.waits[kind] = v end), 26, 20)
 	end
 
+	-- Lattice's zen also answers stepping away, by fading the whole interface
+	-- (B.ZenOnAway). Say what happens, so the two are not thought to fight.
+	-- Shown only while Lattice has zen on AFK; Open re-checks it each time.
+	local zen = Skin.Text(f, 11, Skin.c.slime)
+	zen:SetPoint("TOPLEFT", PAD + 20, -y)
+	zen:SetWidth(W - PAD * 2 - 20)
+	zen:SetJustifyH("LEFT")
+	zen:SetText("Lattice's Zen comes up when you step away. Brainda's notice, and anything you read, shows over it.")
+	self.zenNote = zen
+	y = y + 34
+
 	y = y + 10
 	local move = Skin.Button(f, "MOVE THE NOTICE", 180, 30, "outline")
 	move:SetPoint("TOPLEFT", PAD, -y)
@@ -239,6 +251,7 @@ end
 
 function Options:Sync()
 	for _, c in ipairs(self.controls) do c:Sync() end
+	if self.zenNote then self.zenNote:SetShown(B.ZenOnAway()) end
 end
 
 function Options:Open()

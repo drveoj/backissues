@@ -597,6 +597,7 @@ function Rack:Build()
 	if self.frame then return self.frame end
 
 	local f = CreateFrame("Frame", "BackIssuesRack", host())
+	B.AboveFades(f)
 	f:SetSize(W, H)
 	f:SetScale(fitScale())
 	f:SetFrameStrata("DIALOG")

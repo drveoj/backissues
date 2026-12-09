@@ -57,6 +57,7 @@ function Reader:Build()
 	if self.frame then return self.frame end
 
 	local f = Skin.Panel(host(), "BackIssuesReader")
+	B.AboveFades(f)
 	f:SetFrameStrata("FULLSCREEN_DIALOG")
 	f:SetClampedToScreen(true)
 	f:EnableMouse(true)

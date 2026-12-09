@@ -26,6 +26,8 @@ local function widget(kind)
 		GetPoint = function(s) if s.__point then return unpack(s.__point) end end,
 		ClearAllPoints = function(s) s.__point = nil end,
 		GetNumPoints = function(s) return s.__point and 1 or 0 end,
+		SetIgnoreParentAlpha = function(s, v) s.__ignoreAlpha = v and true or false end,
+		IsIgnoringParentAlpha = function(s) return s.__ignoreAlpha or false end,
 	}
 	return setmetatable(w, { __index = function(_, k) if type(k) == "string" and k:sub(1, 2) == "__" then return nil end return special[k] or function() end end })
 end
