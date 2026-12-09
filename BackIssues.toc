@@ -2,7 +2,7 @@
 ## Title: Back Issues
 ## Notes: Dr. Veoj will see you shortly. Something to read while you wait.
 ## Author: DrVeoj
-## Version: 0.1.0
+## Version: 1.0.0
 ## SavedVariables: BackIssuesDB
 ## OptionalDeps: Lattice
 ## X-Category: Interface Enhancements
