@@ -11,6 +11,7 @@
 # Core first: the addon table, the saved variables and the event dispatcher
 # everything else hangs off.
 Core\Core.lua
+Core\Changelog.lua
 Core\Registry.lua
 Core\Tokens.lua
 Core\Skin.lua
@@ -19,6 +20,7 @@ UI\Reader.lua
 UI\Grid.lua
 UI\Rack.lua
 UI\Receptionist.lua
+UI\Welcome.lua
 UI\Launcher.lua
 UI\Options.lua
 

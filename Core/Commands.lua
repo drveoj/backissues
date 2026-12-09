@@ -6,6 +6,7 @@
 	    /bi seat          pretend a wait has started
 	    /bi called        pretend you have been called
 	    /bi brainda       the notice with her next line, each in turn
+	    /bi notes         what's new, in chat
 	    /bi toast         show the notice to drag it somewhere; /bi toast reset
 	    /bi scale 0.8     how much of a page to draw (0.4 to 1.0)
 	    /bi prompt        switch the "please take a seat" offer on or off
@@ -37,6 +38,9 @@ SlashCmdList.BACKISSUES = function(msg)
 
 	elseif cmd == "brainda" then
 		B.Receptionist:Parade()
+
+	elseif cmd == "notes" or cmd == "changelog" then
+		B.Welcome:Print()
 
 	elseif cmd == "scale" then
 		local n = tonumber(rest)
@@ -70,6 +74,6 @@ SlashCmdList.BACKISSUES = function(msg)
 		end
 
 	else
-		B:Print("/bi, /bi options, /bi seat, /bi called, /bi brainda, /bi toast [reset], /bi scale <n>, /bi prompt, /bi minimap, /bi packs")
+		B:Print("/bi, /bi options, /bi seat, /bi called, /bi brainda, /bi notes, /bi toast [reset], /bi scale <n>, /bi prompt, /bi minimap, /bi packs")
 	end
 end

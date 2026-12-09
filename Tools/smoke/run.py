@@ -248,5 +248,34 @@ e:GetScript("OnEscapePressed")(e); assert(not G.sel, "escape puts the pen down")
 B.Reader:Back(); B.Reader:Open("BackIssues_Proof:xw")
 assert(B.Grid.grids[1].ans[3][3] == "T", "answers come back")
 B.Reader:Close()
+-- the welcome: once on first install, what's new once after an update, then quiet
+local W = B.Welcome
+BackIssuesDB.seenVersion = nil; BackIssuesToast:Hide(); W:Check()
+assert(BackIssuesToast:IsShown() and BackIssuesToast.head:GetText() == "WELCOME TO THE WAITING ROOM", "welcome on first install")
+assert(BackIssuesDB.seenVersion == B.version)
+BackIssuesToast:Hide(); W:Check(); assert(not BackIssuesToast:IsShown(), "quiet once seen")
+local saved = B.CHANGELOG
+B.CHANGELOG = { { version = "0.3.0", date = "x", lines = { "New: three." } },
+  { version = "0.2.0", date = "x", lines = { "New: two.", "Fixed: two." } },
+  { version = "0.1.0", date = "x", lines = { "New: one." } } }
+local got = W:Lines("0.1.0", 4); assert(#got == 3 and got[1] == "New: three.", "lines since 0.1.0")
+assert(#W:Lines("0.1.0", 2) == 2 and #W:Lines("0.3.0", 4) == 0)
+BackIssuesDB.seenVersion = "0.0.9"; W:Check()
+assert(BackIssuesToast.head:GetText() == "WHAT'S NEW" and BackIssuesToast.body:GetText():find("New: three."), "what's new after an update")
+SlashCmdList.BACKISSUES("notes")
+B.CHANGELOG = saved; BackIssuesToast:Hide()
 print("ERRORS", ERRORS or 0)
 ''')
+
+# The notes: newest first, and the newest is the .toc's version (once there is one).
+import re
+toc_version = re.search(r'^## Version:\s*(\S+)', open(addon + '/BackIssues.toc').read(), re.M).group(1)
+notes = L.eval('ADDON_TABLE.CHANGELOG')
+first = notes[1] if notes is not None else None
+failed = L.eval('ERRORS or 0') != 0
+if first is not None and first['version'] != toc_version:
+    print('CHANGELOG: the newest entry is %s, the .toc says %s' % (first['version'], toc_version))
+    failed = True
+if not failed:
+    print('ALL CHECKS PASSED')
+sys.exit(1 if failed else 0)

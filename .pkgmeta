@@ -9,6 +9,12 @@ ignore:
     - docs
     - .claude
     - .github
+    - release.toml
+    - CLAUDE.md
+    # Developer notes, not for someone looking in their AddOns folder.
+    - README.md
+    - .gitattributes
+    - .gitignore
     - Claude outputs
 
 enable-nolib-creation: no

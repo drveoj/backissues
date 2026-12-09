@@ -1,0 +1,30 @@
+# Release settings for addon-release (drveoj/addon-release).
+# `addon-release sync` writes .github/workflows/release.yml from this.
+
+name = "Back Issues"
+toc = "BackIssues.toc"
+markdown = "CHANGELOG.md"
+
+# Brainda's What's new notice and /bi notes read this file in game. The smoke
+# test fails if its newest entry doesn't match the .toc.
+[lua_notes]
+file = "Core/Changelog.lua"
+anchor = "B.CHANGELOG = {"
+
+[check]
+commands = ["python Tools/smoke/run.py"]
+pass_text = "ALL CHECKS PASSED"
+timeout = 900
+
+[github]
+repo = "drveoj/backissues"
+account = "drveoj"
+branch = "main"
+
+[workflow]
+file = "release.yml"
+# As Lattice: -l skips @localization@ replacement, which wants CurseForge's
+# legacy token. There are no translations.
+packager_args = "-l"
+
+# No [discord] yet: the heading and footer are public text, Joe's wording.
