@@ -18,6 +18,15 @@ local ADDON, B = ...
 
 B.CHANGELOG = {
 	{
+		version = "1.1.0",
+		date    = "2026-12-09",
+		lines   = {
+			"New: With the Lattice addon installed, its in-flight console has a button that opens the rack, and the magazine is put away when you land, keeping your page.",
+			"New: Brainda's notice, the rack and the reader stay on screen when Lattice's Zen fades the interface, and settings tells you so.",
+			"Changed: The rack puts the last issue you read on top, and Carry on where I left off opens it at the page you left it on, even if you'd finished it.",
+		},
+	},
+	{
 		version = "1.0.0",
 		date    = "2026-12-09",
 		lines   = {

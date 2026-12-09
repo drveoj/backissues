@@ -1,5 +1,11 @@
 # Back Issues
 
+## 1.1.0 - 2026-12-09
+
+- New: With the Lattice addon installed, its in-flight console has a button that opens the rack, and the magazine is put away when you land, keeping your page.
+- New: Brainda's notice, the rack and the reader stay on screen when Lattice's Zen fades the interface, and settings tells you so.
+- Changed: The rack puts the last issue you read on top, and Carry on where I left off opens it at the page you left it on, even if you'd finished it.
+
 ## 1.0.0 - 2026-12-09
 
 - New: The waiting room. A rack of magazines to read while you wait. Type /bi or click the minimap button.
