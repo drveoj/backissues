@@ -1,4 +1,4 @@
-## Interface: 11509, 16001
+## Interface: 16001
 ## Title: Back Issues
 ## Notes: Dr. Veoj will see you shortly. Something to read while you wait.
 ## Author: DrVeoj

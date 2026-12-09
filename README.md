@@ -2,7 +2,7 @@
 
 *Dr. Veoj will see you shortly.*
 
-A WoW addon for Classic Era and WoW: Forever. It is the magazine table in the
+A WoW addon for WoW: Forever. It is the magazine table in the
 waiting room of Dr. Veoj's surgery: something trashy to read while you wait
 for a battleground queue, a resurrection, or a group that is "just getting one
 more".
