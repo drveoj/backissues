@@ -427,8 +427,9 @@ function Reader:IsOpen()
 end
 
 --- Open an issue where it was left. A finished one starts again: reopened at
---  its last page it would be a magazine you cannot re-read.
-function Reader:Open(item)
+--  its last page it would be a magazine you cannot re-read. `page`, if
+--  given, overrides that (carry on where I left off, Rack:Resume).
+function Reader:Open(item, page)
 	if type(item) == "string" then item = B.Registry:Get(item) end
 	if not item or not item.pages or #item.pages == 0 then return false end
 
@@ -437,7 +438,7 @@ function Reader:Open(item)
 	self.zoomed = nil
 
 	local p = B.db and B.db.progress[item.key]
-	local at = (p and not p.done and p.page) or 1
+	local at = page or (p and not p.done and p.page) or 1
 	if at < 1 or at > #item.pages then at = 1 end
 	self.page = at
 

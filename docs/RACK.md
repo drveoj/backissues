@@ -118,9 +118,14 @@ In the bottom band, padded 60 either side:
   It goes back when the pointer leaves.
 - **Click a cover:** open it in the reader.
 - **`READ IT`:** opens the hero.
-- **`CARRY ON WHERE I LEFT OFF`:** what `Rack:Resume()` does now.
-- **Which issue is the hero:** the newest issue in the newest pile that is
-  not finished; if all are finished, the newest issue.
+- **`CARRY ON WHERE I LEFT OFF`:** the issue read last, at the page it was
+  put down on, even its last page (`Rack:Resume()`). Nothing read yet: the
+  hero.
+- **Which issue is the hero:** the issue read last, finished or not (Joe,
+  9 December 2026). A pile newer than that issue's puts its newest
+  unfinished issue on top instead, until one from it is opened. With
+  nothing read: the newest issue in the newest pile that is not finished;
+  if all are finished, the newest issue.
 - **Slots 1 to 6:** the next six issues in rack order.
 - **Dig:** click the note or a peeking cover, or roll the wheel down: the
   next six are dealt out of the heap, one after another (0.26 s each, 0.16 s

@@ -161,9 +161,24 @@ local function pileKey(item)
 	return "0"
 end
 
---- The hero: the newest issue in the newest pile that is not finished; if
---  all are finished, the newest issue. "Newest" within a pile is the last
---  the pack lists. Returns the hero and the rest, in rack order.
+--- The issue read most recently, finished or not, or nil.
+local function lastRead(items)
+	local last, lastSeq
+	for _, item in ipairs(items) do
+		local p = B.db and B.db.progress and B.db.progress[item.key]
+		if p and (not lastSeq or (p.seq or 0) > lastSeq) then last, lastSeq = item, p.seq or 0 end
+	end
+	return last
+end
+Rack.lastRead = lastRead
+
+--- The hero: the issue you read last, where you left off (Joe, 9 December
+--  2026: reading Highborne to the end and putting it down, he expected it
+--  back on top, not the puzzle book he had started earlier). Until a newer
+--  pile arrives: then its newest unfinished issue, until you open one from
+--  it. With nothing read, the newest unfinished issue in the newest pile;
+--  if all are finished, the newest. "Newest" within a pile is the last the
+--  pack lists. Returns the hero and the rest, in rack order.
 function Rack:Arrange(items)
 	local hero, heroAt, heroKey
 	local newest, newestAt, newestKey
@@ -179,6 +194,8 @@ function Rack:Arrange(items)
 		end
 	end
 	hero = hero or newest
+	local last = lastRead(items)
+	if last and not (hero and pileKey(hero) > pileKey(last)) then hero = last end
 	local rest = {}
 	for _, item in ipairs(items) do
 		if item ~= hero then rest[#rest + 1] = item end
@@ -733,27 +750,15 @@ function Rack:Page(by)
 	end
 end
 
---- Carry on where I left off: the issue read most recently, at its page.
---  If that one was finished, the most recent unfinished one; then the
---  first unread one; then the first.
+--- Carry on where I left off: the issue read most recently, at the page it
+--  was put down on, even its last (it is where you left off). With nothing
+--  read yet, the hero.
 function Rack:Resume()
 	local items = B.Registry:Items()
-	local last, lastSeq, open, openSeq, unread
-	for _, item in ipairs(items) do
-		local p = B.db and B.db.progress[item.key]
-		if p then
-			local seq = p.seq or 0
-			if not lastSeq or seq > lastSeq then last, lastSeq = item, seq end
-			if not p.done and (not openSeq or seq > openSeq) then open, openSeq = item, seq end
-		elseif not unread then
-			unread = item
-		end
-	end
-	local p = last and B.db.progress[last.key]
-	if p and not p.done then return B.Reader:Open(last) end
-	if open then return B.Reader:Open(open) end
-	if unread then return B.Reader:Open(unread) end
-	if items[1] then return B.Reader:Open(items[1]) end
+	local last = lastRead(items)
+	if last then return B.Reader:Open(last, B.db.progress[last.key].page) end
+	local hero = self:Arrange(items)
+	if hero then return B.Reader:Open(hero) end
 end
 
 function Rack:Open()

@@ -81,6 +81,16 @@ B.Rack:Resume()
 assert(B.Reader.item == items[3] and B.Reader.page == 2, "carry on: last read issue, at its page")
 print("carry on", B.Reader.item.key, B.Reader.page)
 B.Reader:Back()
+-- Joe's case: the puzzle book started, then Highborne read to its last page
+-- and put back. Highborne is on top, and carrying on opens it where he left it.
+B.Reader:Open(items[5]); B.Reader:Turn(1); B.Reader:Back()
+B.Reader:Open(items[7]); for _ = 1, #items[7].pages do B.Reader:Turn(1) end; B.Reader:Back()
+B.Rack:Close(); SlashCmdList.BACKISSUES("")
+assert(B.Rack.hero == items[7], "the issue read last is on top, finished or not: " .. tostring(B.Rack.hero.key))
+B.Rack:Resume()
+assert(B.Reader.item == items[7] and B.Reader.page == #items[7].pages, "carry on: where he left it, its last page")
+B.Reader:Back()
+B.Rack:Close()
 B.Rack:Close()
 -- rack: hero choice, ticker, hover, paging with six stand-ins
 SlashCmdList.BACKISSUES("")
