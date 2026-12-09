@@ -6,6 +6,8 @@
 ## SavedVariables: BackIssuesDB
 ## OptionalDeps: Lattice
 ## X-Category: Interface Enhancements
+# The sites' projects: the packager uploads to each one named here.
+## X-Curse-Project-ID: 1863294
 ## IconTexture: Interface\AddOns\BackIssues\Media\Textures\icon-small
 
 # Core first: the addon table, the saved variables and the event dispatcher
