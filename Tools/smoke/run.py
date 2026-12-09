@@ -284,8 +284,10 @@ assert(B.Grid.grids[1].ans[3][3] == "T", "answers come back")
 B.Reader:Close()
 -- for a host UI: the button toggles the rack; Close on landing keeps the place
 do
-  BackIssues.Toggle(); assert(B.Rack:IsOpen()); BackIssues.Toggle(); assert(not B.Rack:IsOpen())
+  BackIssues.Toggle(); assert(B.Rack:IsOpen() and BackIssues.IsOpen(), "the rack open counts as open")
+  BackIssues.Toggle(); assert(not B.Rack:IsOpen() and BackIssues.IsOpen() == false)
   assert(BackIssues.Open(items[2].key)); B.Reader:Turn(1)
+  assert(BackIssues.IsOpen(), "the reader open counts as open")
   local title, page = BackIssues.Place(); assert(title == items[2].title and page == 2, "place " .. tostring(page))
   local t2, p2 = BackIssues.Close(); assert(t2 == title and p2 == 2 and not B.Reader:IsOpen() and not B.Rack:IsOpen())
   assert(BackIssues.Place() == nil and BackIssues.Close() == nil, "nothing open")

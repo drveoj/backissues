@@ -1,8 +1,21 @@
 # Lattice handover
 
 The plan for Lattice's IFEC and Back Issues, agreed with Joe on 9 December
-2026. **Do not change the Lattice repo yet:** Joe is fixing other things in
-it first and will say when. The Back Issues half is done (below).
+2026. **Done, 9 December 2026** (Joe: "lattice fixes are done, go ahead"),
+in all three repos, committed and not yet released. What was done differs
+from the table below in three places:
+
+- **No `SetHost`.** Back Issues' windows ignore UIParent's alpha (for
+  Lattice's zen, `B.AboveFades`), so they already show over the interface
+  IFEC hides in flight. Hosting them under IFEC's holder would add nothing.
+- **Reading counts as being at the keyboard.** Lattice's fader asks
+  `BackIssues.IsOpen()` (new), so zen does not come up behind a page.
+- **The tooltip guard** in flight lets a frame that ignores its parent's
+  alpha raise a tooltip, so the rack's hover cards still speak.
+
+Lattice-Packs could not be rebuilt here (no ffmpeg on PATH): `pack.json`
+lost its magazines and the generated `Content.lua`, `.toc` and
+`CREDITS.txt` were edited to match what `Tools/content.py` now writes.
 
 ## The goal
 

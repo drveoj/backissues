@@ -504,3 +504,10 @@ end
 function BackIssues.Place()
 	return Reader:Place()
 end
+
+--- Whether the reader or the rack is on screen. Lattice's fader counts it
+--  as you being at the keyboard, so zen does not come up behind a page
+--  you are reading without touching the mouse.
+function BackIssues.IsOpen()
+	return Reader:IsOpen() or (B.Rack and B.Rack:IsOpen()) or false
+end
