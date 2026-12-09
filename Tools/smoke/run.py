@@ -30,6 +30,19 @@ for line in open(addon + '/BackIssues.toc'):
 L.execute(r'''
 local B = ADDON_TABLE
 FIRE("ADDON_LOADED", "BackIssues"); FIRE("PLAYER_LOGIN")
+-- Going away before the notice has ever been built (Joe, 9 December 2026:
+-- it only appeared once the options' MOVE THE NOTICE had shown it).
+do
+  BackIssuesDB.waits.afk = true; BackIssuesDB.prompt = true
+  if BackIssuesToast then BackIssuesToast:Hide() end
+  local was = UnitIsAFK; UnitIsAFK = function() return true end
+  FIRE("PLAYER_FLAGS_CHANGED", "player")
+  print("first away: active", B.Receptionist.active.afk, "toast", BackIssuesToast and BackIssuesToast:IsShown(), "errors", ERRORS)
+  assert(BackIssuesToast and BackIssuesToast:IsShown(), "the notice shows the first time, unbuilt")
+  assert(BackIssuesToast:GetNumPoints() > 0, "and it is anchored, or the game never draws it")
+  UnitIsAFK = was; FIRE("PLAYER_FLAGS_CHANGED", "player"); BackIssuesToast:Hide()
+  BackIssuesDB.waits.afk = false
+end
 local items = BackIssues.Items()
 print("items", #items, items[1] and items[1].key)
 assert(#items == 6, "the starter pile: Take a Hearth 14, Rez Me Up! 9, What Mount? 1, the Journal 3.2, Puzzle Corner 31 and Hearsay! 1")

@@ -137,6 +137,10 @@ function Receptionist:BuildToast()
 		local point, _, rel, x, y = self:GetPoint()
 		B.db.toastAt = { point = point, rel = rel, x = x, y = y }
 	end)
+	-- Stored before it is placed: Place works on self.toast, and a frame with
+	-- no anchor is never drawn. (It was placed while still nil, so the notice
+	-- stayed invisible until the options' MOVE THE NOTICE placed it again.)
+	self.toast = f
 	self:Place()
 
 	-- Brainda, behind her paperwork, in a 1 px frame.
