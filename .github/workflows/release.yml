@@ -24,6 +24,6 @@ jobs:
     with:
       publish: ${{ inputs.publish }}
       skip: ${{ inputs.skip }}
-      packager_args: "-l"
+      packager_args: "-l -n {package-name}-{project-version}:{project-version}"
       announce: true
     secrets: inherit

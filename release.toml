@@ -25,7 +25,10 @@ branch = "main"
 file = "release.yml"
 # As Lattice: -l skips @localization@ replacement, which wants CurseForge's
 # legacy token. There are no translations.
-packager_args = "-l"
+# -n: the zip is BackIssues-v1.2.0.zip and the sites' label v1.2.0. Left to
+# itself the packager adds the game flavour to both (v1.1.1-forever), and
+# Forever is all there is (Joe: "superfluous").
+packager_args = "-l -n {package-name}-{project-version}:{project-version}"
 
 # Public text: Joe approves the wording. The bug channel is Lattice's (Joe:
 # "same one").
