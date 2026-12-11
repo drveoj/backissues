@@ -1,5 +1,9 @@
 # Back Issues
 
+## 1.2.0 - 2026-12-11
+
+- New: Back Issues is ready for volumes: add-on packs that bring new issues each month, with the newest pile on top of the rack.
+
 ## 1.1.1 - 2026-12-09
 
 - Fixed: Brainda's portrait is the right one.

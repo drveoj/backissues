@@ -18,6 +18,13 @@ local ADDON, B = ...
 
 B.CHANGELOG = {
 	{
+		version = "1.2.0",
+		date    = "2026-12-11",
+		lines   = {
+			"New: Back Issues is ready for volumes: add-on packs that bring new issues each month, with the newest pile on top of the rack.",
+		},
+	},
+	{
 		version = "1.1.1",
 		date    = "2026-12-09",
 		lines   = {
